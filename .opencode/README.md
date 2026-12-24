@@ -20,7 +20,7 @@ AngularStudy/
             ├── .opencode/command/    # 7 slash commands
             ├── hooks/                # upstream hooks dir; OpenCode uses only ponytail-instructions.js + ponytail-config.js
             ├── skills/               # 7 skills
-            └── AGENTS.md             # Ponytail ruleset (upstream copy)
+            └── AGENTS.upstream.md    # upstream compact ruleset reference (renamed from AGENTS.md)
 ```
 
 ## Loaded plugins
@@ -41,7 +41,7 @@ AngularStudy/
 ```
 
 - **Superpowers** — configured as the repository directory containing `index.js`, per upstream [`docs/README.opencode.md`](https://github.com/obra/superpowers/blob/v7.1.0/docs/README.opencode.md) ("For a local V2 installation, configure the repository directory containing `index.js`"). It registers all 15 skills and injects the `using-superpowers` bootstrap on `context`, `compaction`, and `generate` for top-level sessions only (child/subagent sessions skip it by design).
-- **Ponytail** — configured as the checkout's `.opencode/plugins` directory, per upstream [`INSTALL.md`](https://github.com/DietrichGebert/ponytail/blob/v5.4.0/INSTALL.md) ("point it at the absolute path of the checkout's `.opencode/plugins` directory"). It registers the 7 `/ponytail*` commands and 7 skills, injects the ruleset every turn while an active mode is on (silent when `off`), and persists the active level.
+- **Ponytail** — configured as the checkout's `.opencode/plugins` directory, per upstream [`INSTALL.md`](https://github.com/DietrichGebert/ponytail/blob/v5.4.0/INSTALL.md) ("point it at the absolute path of the checkout's `.opencode/plugins` directory"). It registers the 7 `/ponytail*` commands and 7 skills, injects the ruleset on `context` and `compaction` requests while an active mode is on (silent when `off`), and persists the active level.
 - Relative plugin paths resolve from the config file (`.opencode/`), so both entries point into `.opencode/vendor/`.
 
 ## Pinned versions
@@ -54,7 +54,7 @@ AngularStudy/
 Vendored files:
 
 - Superpowers: `index.js`, `package.json`, `LICENSE`, `.opencode/plugins/superpowers.js`, `skills/`.
-- Ponytail: `.opencode/plugins/`, `.opencode/command/`, `hooks/` (upstream hooks directory; OpenCode's plugin uses only `hooks/ponytail-instructions.js` and `hooks/ponytail-config.js`, the rest is for other harnesses), `skills/`, `package.json`, `LICENSE`, `README.md`, `AGENTS.md` (kept inside vendor only).
+- Ponytail: `.opencode/plugins/`, `.opencode/command/`, `hooks/` (upstream hooks directory; OpenCode's plugin uses only `hooks/ponytail-instructions.js` and `hooks/ponytail-config.js`, the rest is for other harnesses), `skills/`, `package.json`, `LICENSE`, `README.md`, `AGENTS.upstream.md` (upstream compact ruleset reference; renamed from upstream `AGENTS.md` so OpenCode's nested `AGENTS.md` discovery cannot inject it regardless of mode).
 
 ## Verify loaded config
 
@@ -82,4 +82,4 @@ Expected: plugins `superpowers` and `ponytail` active; 25 skills (22 configured 
 3. Update the version/commit table above.
 4. Re-run the verification commands.
 
-Ponytail mode state is stored by the plugin at `${XDG_CONFIG_HOME:-~/.config}/opencode/.ponytail-active` when `/ponytail` commands are used. Default mode can be set with `PONYTAIL_DEFAULT_MODE` (`lite`, `full`, `ultra`, `off`) or `${XDG_CONFIG_HOME:-~/.config}/ponytail/config.json` (`{"defaultMode":"full"}`).
+Ponytail mode state is stored by the plugin at `${XDG_CONFIG_HOME:-~/.config}/opencode/.ponytail-active` when `/ponytail` commands are used. Default mode can be set with `PONYTAIL_DEFAULT_MODE` (`lite`, `full`, `ultra`, `off`) or `${XDG_CONFIG_HOME:-~/.config}/ponytail/config.json` (Windows: `%APPDATA%\ponytail\config.json`) (`{"defaultMode":"full"}`).

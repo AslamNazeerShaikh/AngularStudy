@@ -3,11 +3,11 @@
 This workspace is configured with two complementary OpenCode skill systems, vendored under `.opencode/vendor/` and loaded by `.opencode/opencode.json`:
 
 - **Superpowers** (`obra/superpowers` v7.1.0) — software-development process skills (brainstorming → planning → TDD → debugging → review → verification → finishing). Its `using-superpowers` bootstrap is injected automatically into top-level sessions.
-- **Ponytail** (`DietrichGebert/ponytail` v5.4.0) — "lazy senior dev" minimal-change ruleset, `/ponytail*` commands, and matching skills. Its ruleset is injected every turn while an active mode is on (silent when `off`) and its commands/skills are registered by the plugin.
+- **Ponytail** (`DietrichGebert/ponytail` v5.4.0) — "lazy senior dev" minimal-change ruleset, `/ponytail*` commands, and matching skills. Its ruleset is injected on context and compaction requests while an active mode is on (silent when `off`) and its commands/skills are registered by the plugin.
 
 ## Workspace boundaries — never make a mess in the system
 
-- **Do all work inside the current working directory or the current repo's working directory.** Never create, modify, or delete files, directories, caches, config, or installed packages anywhere else on the system (home directory, `/tmp`, global tool directories, other projects). Plugin-managed OpenCode/Ponytail state under the OpenCode config directory is expected and not "mess"; skill-driven artifacts that default outside the workspace (e.g. `~/.superpowers/` or `/tmp`) must be redirected into the workspace or approved by the user first.
+- **Do all work inside the current working directory or the current repo's working directory.** Never create, modify, or delete files, directories, caches, config, or installed packages anywhere else on the system (home directory, `/tmp`, global tool directories, other projects). Plugin-managed OpenCode/Ponytail state under the OpenCode config directories is expected and not "mess"; skill-driven artifacts that default outside the workspace (e.g. `~/.superpowers/` or `/tmp`) must be redirected into the workspace or approved by the user first.
 - Keep dependencies, caches, temporary files, logs, and build output inside the workspace. When a tool insists on writing outside, redirect its cache/temp/home paths into the workspace (prefer tool-specific variables like `BUN_INSTALL_CACHE_DIR`, `TMPDIR`, `XDG_CACHE_HOME`; use `HOME` only as a last resort because it hides global git/ssh/gh config and credentials).
 - Never install global packages or change system/global configuration unless the user explicitly asks. If a task seems to require it, stop and ask first.
 - Clean up temporary files, logs, and helper scripts you created before finishing; leave only intended project files.
@@ -18,6 +18,15 @@ This workspace is configured with two complementary OpenCode skill systems, vend
 Before acting on a request, check the tables below. When a skill applies, load it with OpenCode's native `skill` tool using the exact skill ID **before** doing the work (you can also reference it as `@skill-id` in a prompt). Skills are mandatory workflows, not optional suggestions. Never claim a skill was used unless you loaded it and followed it.
 
 Do not force ceremony on trivial work: a one-line answer, typo fix, or tiny self-contained fix does not need a brainstorming document or an implementation plan. Superpowers explicitly allows small fixes to skip the design doc and plan — show the proposed edits and wait for approval. Ponytail's change discipline applies to coding work while Ponytail is active (the default).
+
+### Subagents — apply skills to every task and subtask
+
+Every subagent is responsible for applying this routing discipline to its own work, not just the main session:
+
+- Before acting, check the available skills and load every skill that applies to the assigned task **and to each distinct subtask or action** it performs, using the `skill` tool with the exact ID.
+- Use the most appropriate available skills for each task and subtask to get the best outcome at the lowest effort and highest accuracy. Do not load irrelevant skills, and do not skip an applicable one.
+- Skill choices do not carry over from the parent session: the parent should name relevant skill IDs in the dispatch, and the subagent must still load them itself.
+- All registered skills are available to subagents via the `skill` tool, but subagents do not receive the `using-superpowers` bootstrap (top-level sessions only; subagents skip it by design — do not load `using-superpowers` yourself).
 
 ### Superpowers skills (load with the `skill` tool)
 
@@ -43,7 +52,7 @@ Do not force ceremony on trivial work: a one-line answer, typo fix, or tiny self
 
 | Skill ID | Use when |
 | --- | --- |
-| `ponytail` | Any coding task: smallest complete change, YAGNI/reuse ladder, no unrequested abstractions or dependencies. Also when the user says "ponytail", "be lazy", "simplest solution", "yagni", or complains about over-engineering/bloat. The active mode's ruleset is injected every turn; load the skill only for the full unfiltered text across all levels (usually unnecessary). |
+| `ponytail` | Any coding task: smallest complete change, YAGNI/reuse ladder, no unrequested abstractions or dependencies. Also when the user says "ponytail", "be lazy", "simplest solution", "yagni", or complains about over-engineering/bloat. The active mode's ruleset is injected on context and compaction requests; load the skill only for the full unfiltered text across all levels (usually unnecessary). |
 | `ponytail-review` | Quality review of a change: bugs, security, real load, missing tests, slow paths, bloat. Reads the connected code, not just the diff. |
 | `ponytail-audit` | Whole-repo quality audit, ranked, report only. |
 | `ponytail-debt` | Harvest `shortcut:` comments into a debt ledger, report only. |
@@ -55,7 +64,7 @@ Do not force ceremony on trivial work: a one-line answer, typo fix, or tiny self
 
 | Command | When / what it does |
 | --- | --- |
-| `/ponytail` or `/ponytail [lite\|full\|ultra\|off]` | Switch intensity level: `lite`, `full` (default), `ultra`, or `off`. Bare `/ponytail` re-enables at the default level if off; otherwise it keeps the current level (the level is visible in the injected ruleset). The default is configurable via `PONYTAIL_DEFAULT_MODE` or `${XDG_CONFIG_HOME:-~/.config}/ponytail/config.json`; `/ponytail default <level>` saves a new default. |
+| `/ponytail` or `/ponytail [lite\|full\|ultra\|off]` | Switch intensity level: `lite`, `full` (default), `ultra`, or `off`. Bare `/ponytail` re-enables at the default level if off; otherwise it keeps the current level (the level is visible in the injected ruleset). The default is configurable via `PONYTAIL_DEFAULT_MODE` or `${XDG_CONFIG_HOME:-~/.config}/ponytail/config.json` (Windows: `%APPDATA%\ponytail\config.json`); `/ponytail default <level>` saves a new default. |
 | `/ponytail-review [target]` | Review current changes (`uncommitted`, `staged`, `branch`, a PR link, or named files) like the senior dev who gets paged when it breaks. Read-only report; changes no code. |
 | `/ponytail-audit [folder]` | Audit the whole repo (or named folder), most important first. Read-only report. |
 | `/ponytail-debt` | List every `shortcut:` (and legacy `ponytail:`) comment as a debt ledger. Read-only. |
