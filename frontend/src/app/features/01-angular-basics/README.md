@@ -72,7 +72,7 @@ The tests use Vitest through the Angular unit-test builder. Run them from `front
   - The heading contains `Angular Basics` and `[data-testid="count"]` starts at `0`.
   - Clicking the button labelled `Add one` twice and rendering after each click shows `2`.
   - Clicking `Add one` and then `Reset` shows `0`.
-  The `button()` helper finds a native button by its trimmed label, so the test exercises the same control a user sees.
+    The `button()` helper finds a native button by its trimmed label, so the test exercises the same control a user sees.
 - **`home.spec.ts`** — Checks that the Home page renders a link to `/lessons/01-angular-basics` whose text contains `Angular Basics` and its catalog summary, and that the number of lesson links equals `LESSON_CATALOG.length`.
 - **`app.spec.ts`** — Checks that the `Lessons` navigation contains a link to `/lessons/01-angular-basics` labelled `Angular Basics`, and that the nav renders one link per catalog entry.
 - **`app.routes.spec.ts`** — Uses `RouterTestingHarness` to navigate to `/lessons/01-angular-basics` and checks that the lesson heading and initial count `0` render. It also verifies the root route and the unknown-URL redirect to Home.

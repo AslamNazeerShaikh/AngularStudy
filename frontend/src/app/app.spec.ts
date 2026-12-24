@@ -20,9 +20,9 @@ describe('App', () => {
   it('should render the brand link to home', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    const brand = fixture.nativeElement.querySelector('header a[href="/"]') as
-      | HTMLAnchorElement
-      | null;
+    const brand = fixture.nativeElement.querySelector(
+      'header a[href="/"]',
+    ) as HTMLAnchorElement | null;
     expect(brand?.textContent?.trim()).toBe('Angular Study');
   });
 

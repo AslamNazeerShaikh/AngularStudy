@@ -23,7 +23,9 @@ describe('AngularBasics', () => {
 
   it('renders the heading and initial count', () => {
     expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Angular Basics');
-    expect(fixture.nativeElement.querySelector('[data-testid="count"]')?.textContent?.trim()).toBe('0');
+    expect(fixture.nativeElement.querySelector('[data-testid="count"]')?.textContent?.trim()).toBe(
+      '0',
+    );
   });
 
   it('increments after clicking Add one twice', () => {
@@ -31,7 +33,9 @@ describe('AngularBasics', () => {
     fixture.detectChanges();
     button(fixture, 'Add one').click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-testid="count"]')?.textContent?.trim()).toBe('2');
+    expect(fixture.nativeElement.querySelector('[data-testid="count"]')?.textContent?.trim()).toBe(
+      '2',
+    );
   });
 
   it('resets to zero after an increment', () => {
@@ -39,6 +43,8 @@ describe('AngularBasics', () => {
     fixture.detectChanges();
     button(fixture, 'Reset').click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-testid="count"]')?.textContent?.trim()).toBe('0');
+    expect(fixture.nativeElement.querySelector('[data-testid="count"]')?.textContent?.trim()).toBe(
+      '0',
+    );
   });
 });

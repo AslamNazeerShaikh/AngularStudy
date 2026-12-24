@@ -13,8 +13,6 @@ export const LESSON_CATALOG: readonly LessonSummary[] = [
     title: 'Angular Basics',
     summary: 'Bootstrapping, components, templates, and your first signal.',
     loadComponent: () =>
-      import('./features/01-angular-basics/angular-basics').then(
-        (module) => module.AngularBasics,
-      ),
+      import('./features/01-angular-basics/angular-basics').then((module) => module.AngularBasics),
   },
 ];

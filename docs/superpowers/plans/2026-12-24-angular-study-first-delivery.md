@@ -37,6 +37,7 @@
 ### Task 1: Frontend scaffold, docs, shell, home (setup commit)
 
 **Files:**
+
 - Create (generated): `frontend/` Angular workspace (`angular.json`, `package.json`, `bun.lock`, `tsconfig*.json`, `.postcssrc.json`, `src/`, `public/`, etc.)
 - Modify: `frontend/README.md`, `frontend/src/index.html`, `frontend/src/styles.css`, `frontend/src/app/app.ts`, `app.html`, `app.css`, `app.spec.ts`, `app.routes.ts`
 - Create: `frontend/src/app/lesson-catalog.ts`, `frontend/src/app/app.routes.spec.ts`
@@ -44,10 +45,11 @@
 - Create: root `README.md`, `docs/ROADMAP.md`, `docs/CONVENTIONS.md`
 
 **Interfaces:**
+
 - Consumes: generated Angular CLI workspace.
 - Produces (`frontend/src/app/lesson-catalog.ts`):
   ```ts
-  import { Type } from '@angular/core';
+  import { Type } from "@angular/core";
 
   export interface LessonSummary {
     readonly id: string;
@@ -65,9 +67,11 @@
 - [ ] **Step 1: Scaffold the workspace and verify generated setup**
 
 Run from repo root:
+
 ```bash
 bunx --bun @angular/cli new AngularStudy --directory frontend --skip-git --style=tailwind --routing --ssr=false --zoneless --file-name-style-guide=2025 --ai-config=none --package-manager=bun --defaults --interactive=false
 ```
+
 Expected: files only under `frontend/`, `bun.lock` present, no nested `.git`, no npm usage. Inspect `frontend/package.json`, `frontend/angular.json`, `frontend/.postcssrc.json`, `frontend/src/styles.css`: confirm Vitest is the test runner (`@angular/build:unit-test` or equivalent), `tailwindcss` v4.x + `@tailwindcss/postcss` installed, `.postcssrc.json` has `@tailwindcss/postcss`, `styles.css` imports `tailwindcss`. Confirm `app.config.ts` has zoneless + router providers and generated spec shows the exact Vitest globals/import style to reuse. If Tailwind is not v4 or not wired, configure per Angular's Tailwind guide using Bun before continuing.
 
 - [ ] **Step 2: Write failing shell/home/route tests**
@@ -77,23 +81,25 @@ Replace `app.spec.ts` with assertions: creates app; renders brand link text `Ang
 Create `home.spec.ts` with assertions: renders `h1` text `Learn Angular, one feature at a time`; renders `LESSON_CATALOG.length` lesson links with `href` starting `/lessons/`. Provide `provideRouter([])`.
 
 Create `app.routes.spec.ts` using `provideRouter(routes)` + `RouterTestingHarness`:
+
 ```ts
-it('renders home at the root route', async () => {
+it("renders home at the root route", async () => {
   const harness = await RouterTestingHarness.create();
-  await harness.navigateByUrl('/');
+  await harness.navigateByUrl("/");
   expect(harness.routeNativeElement?.textContent).toContain(
-    'Learn Angular, one feature at a time',
+    "Learn Angular, one feature at a time",
   );
 });
 
-it('redirects unknown URLs to home', async () => {
+it("redirects unknown URLs to home", async () => {
   const harness = await RouterTestingHarness.create();
-  await harness.navigateByUrl('/not-a-real-page');
+  await harness.navigateByUrl("/not-a-real-page");
   expect(harness.routeNativeElement?.textContent).toContain(
-    'Learn Angular, one feature at a time',
+    "Learn Angular, one feature at a time",
   );
 });
 ```
+
 Match the generated spec's `describe`/`it`/`expect` import style.
 
 - [ ] **Step 3: Run tests and verify they fail**
@@ -105,12 +111,14 @@ Run from `frontend/`: `bun run test -- --watch=false`. Expected: FAIL because sh
 Write `lesson-catalog.ts` exactly as the Interfaces block (empty catalog for now).
 
 Write `app.routes.ts` with `''`, catalog lesson routes, and wildcard redirect. Update `app.ts`/`app.html`/`app.css`:
+
 - Shell uses Tailwind utilities only, responsive layout, `min-h-screen bg-slate-50 text-slate-900`.
 - Skip link `<a href="#main-content" class="sr-only focus:not-sr-only ...">Skip to content</a>` as first focusable element.
 - Header with brand `Angular Study` (`routerLink="/"`), `<nav aria-label="Lessons">` with Home link (`routerLink="/"`, `routerLinkActive`, exact) and `@for (lesson of lessons; track lesson.id)` links to `['/lessons', lesson.id]` labelled `{{ lesson.title }}`, active styling + `ariaCurrentWhenActive="page"`, visible `focus-visible` rings.
 - `<main id="main-content">` wrapping `<router-outlet />`.
 
 Create `features/00-home/home.ts` as in Interfaces; `home.html` with:
+
 - Hero `h1` exactly `Learn Angular, one feature at a time`, beginner-friendly short intro, link/text pointing to `docs/ROADMAP.md` and `docs/CONVENTIONS.md` (plain text paths are fine).
 - Section heading `Delivered lessons`; `@for (lesson of lessons; track lesson.id)` renders a card link `[routerLink]="['/lessons', lesson.id]"` containing `{{ lesson.title }}` and `{{ lesson.summary }}`; no `@empty` copy required.
 - Static quick-start block showing verified commands from Step 8 (update after verification).
@@ -133,10 +141,12 @@ Create `features/00-home/README.md`: explains home is the root route, not a cata
 - [ ] **Step 6: Run tests and build**
 
 From `frontend/`:
+
 ```bash
 bun run test -- --watch=false
 bun run build
 ```
+
 Expected: all tests PASS; production build succeeds. Confirm compiled CSS includes Tailwind utilities: locate CSS under `frontend/dist/` and grep for `bg-slate-50` (must find the generated rule). If not, fix Tailwind config/import before continuing.
 
 - [ ] **Step 7: Dev server smoke check under Bun**
@@ -146,10 +156,12 @@ Start dev server from `frontend/` on port 4200 (e.g. `bun start`; use verified B
 - [ ] **Step 8: Verify and commit setup**
 
 Run `git status --short`; ensure `AGENTS.md` and `.opencode/` unchanged and no `backend/` created. Commit only intended paths, e.g.:
+
 ```bash
 git add frontend README.md docs/ROADMAP.md docs/CONVENTIONS.md
 git commit -m "feat: scaffold Angular study workspace and course shell"
 ```
+
 Do not push yet. Report exact verification outputs to the controller/reviewer.
 
 **Review gate:** fresh reviewer loads `requesting-code-review` and `ponytail-review`, checks spec compliance, tests, Tailwind output, accessibility, Bun-only evidence, and docs accuracy; loops with implementer until clean.
@@ -159,10 +171,12 @@ Do not push yet. Report exact verification outputs to the controller/reviewer.
 ### Task 2: Lesson 01 — Angular Basics (lesson commit)
 
 **Files:**
+
 - Create: `frontend/src/app/features/01-angular-basics/angular-basics.ts`, `.html`, `.css`, `.spec.ts`, `README.md`
 - Modify: `frontend/src/app/lesson-catalog.ts`, `frontend/src/app/features/00-home/home.spec.ts`, `frontend/src/app/app.routes.spec.ts`, `frontend/src/app/app.spec.ts` (only if explicit nav assertion is added), root `README.md`, `docs/ROADMAP.md`
 
 **Interfaces:**
+
 - Consumes: `LessonSummary`, `LESSON_CATALOG` from Task 1; routes shell/home.
 - Produces catalog entry:
   ```ts
@@ -178,12 +192,12 @@ Do not push yet. Report exact verification outputs to the controller/reviewer.
   ```
 - Produces `AngularBasics` (selector `app-angular-basics`, file `angular-basics.ts`):
   ```ts
-  import { Component, signal } from '@angular/core';
+  import { Component, signal } from "@angular/core";
 
   @Component({
-    selector: 'app-angular-basics',
-    templateUrl: './angular-basics.html',
-    styleUrl: './angular-basics.css',
+    selector: "app-angular-basics",
+    templateUrl: "./angular-basics.html",
+    styleUrl: "./angular-basics.css",
   })
   export class AngularBasics {
     protected readonly count = signal(0);
@@ -202,10 +216,16 @@ Do not push yet. Report exact verification outputs to the controller/reviewer.
 - [ ] **Step 1: Write failing Lesson 01 tests**
 
 Create `angular-basics.spec.ts` (match generated Vitest style):
+
 ```ts
-function button(fixture: ComponentFixture<AngularBasics>, label: string): HTMLButtonElement {
+function button(
+  fixture: ComponentFixture<AngularBasics>,
+  label: string,
+): HTMLButtonElement {
   const match = Array.from(
-    fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    fixture.nativeElement.querySelectorAll(
+      "button",
+    ) as NodeListOf<HTMLButtonElement>,
   ).find((candidate) => candidate.textContent?.trim() === label);
   if (!match) throw new Error(`Button not found: ${label}`);
   return match;
@@ -213,35 +233,54 @@ function button(fixture: ComponentFixture<AngularBasics>, label: string): HTMLBu
 
 // beforeEach: TestBed.configureTestingModule({ imports: [AngularBasics] }); fixture = TestBed.createComponent(AngularBasics); fixture.detectChanges();
 
-it('renders the heading and initial count', () => {
-  expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Angular Basics');
-  expect(fixture.nativeElement.querySelector('[data-testid="count"]')?.textContent?.trim()).toBe('0');
+it("renders the heading and initial count", () => {
+  expect(fixture.nativeElement.querySelector("h1")?.textContent).toContain(
+    "Angular Basics",
+  );
+  expect(
+    fixture.nativeElement
+      .querySelector('[data-testid="count"]')
+      ?.textContent?.trim(),
+  ).toBe("0");
 });
 
-it('increments after clicking Add one twice', () => {
-  button(fixture, 'Add one').click();
+it("increments after clicking Add one twice", () => {
+  button(fixture, "Add one").click();
   fixture.detectChanges();
-  button(fixture, 'Add one').click();
+  button(fixture, "Add one").click();
   fixture.detectChanges();
-  expect(fixture.nativeElement.querySelector('[data-testid="count"]')?.textContent?.trim()).toBe('2');
+  expect(
+    fixture.nativeElement
+      .querySelector('[data-testid="count"]')
+      ?.textContent?.trim(),
+  ).toBe("2");
 });
 
-it('resets to zero after an increment', () => {
-  button(fixture, 'Add one').click();
+it("resets to zero after an increment", () => {
+  button(fixture, "Add one").click();
   fixture.detectChanges();
-  button(fixture, 'Reset').click();
+  button(fixture, "Reset").click();
   fixture.detectChanges();
-  expect(fixture.nativeElement.querySelector('[data-testid="count"]')?.textContent?.trim()).toBe('0');
+  expect(
+    fixture.nativeElement
+      .querySelector('[data-testid="count"]')
+      ?.textContent?.trim(),
+  ).toBe("0");
 });
 ```
 
 Extend `home.spec.ts`: lesson link `/lessons/01-angular-basics` exists, text contains `Angular Basics` and its summary, and total lesson links equal `LESSON_CATALOG.length` (now 1). Extend `app.spec.ts` (or route test) to assert nav has link `/lessons/01-angular-basics` labelled `Angular Basics`. Extend `app.routes.spec.ts`:
+
 ```ts
-it('renders Lesson 01 at /lessons/01-angular-basics', async () => {
+it("renders Lesson 01 at /lessons/01-angular-basics", async () => {
   const harness = await RouterTestingHarness.create();
-  await harness.navigateByUrl('/lessons/01-angular-basics');
-  expect(harness.routeNativeElement?.textContent).toContain('Angular Basics');
-  expect(harness.routeNativeElement?.querySelector('[data-testid="count"]')?.textContent?.trim()).toBe('0');
+  await harness.navigateByUrl("/lessons/01-angular-basics");
+  expect(harness.routeNativeElement?.textContent).toContain("Angular Basics");
+  expect(
+    harness.routeNativeElement
+      ?.querySelector('[data-testid="count"]')
+      ?.textContent?.trim(),
+  ).toBe("0");
 });
 ```
 
@@ -252,6 +291,7 @@ From `frontend/`: `bun run test -- --watch=false`. Expected: FAIL (missing `angu
 - [ ] **Step 3: Implement catalog entry and lesson component**
 
 Add the exact catalog entry above. Create `angular-basics.ts` exactly as Interfaces (no extra state/methods). Create `angular-basics.html`:
+
 - Semantic `<section>` with badge `Lesson 01`, `h1` `Angular Basics`, short beginner intro.
 - Demo panel: count wrapper with `aria-live="polite"` containing `<span data-testid="count">{{ count() }}</span>`; `<button type="button" (click)="increment()">Add one</button>`; `<button type="button" (click)="reset()">Reset</button>`.
 - Tailwind classes only; responsive, clear focus-visible states, native buttons. Empty `angular-basics.css`.
@@ -265,19 +305,23 @@ Update root `README.md`: add delivered Lesson 01 README link and mark it deliver
 - [ ] **Step 5: Run tests, build, and dev-server smoke check**
 
 From `frontend/`:
+
 ```bash
 bun run test -- --watch=false
 bun run build
 ```
+
 Expected: all tests PASS, build succeeds. Start dev server under Bun, curl `http://localhost:4200/` and `http://localhost:4200/lessons/01-angular-basics`; both HTTP 200 with app shell HTML. Stop server; confirm no leftover process/listener.
 
 - [ ] **Step 6: Verify and commit Lesson 01**
 
 Check `git status --short`; `AGENTS.md`/`.opencode/` untouched, no `backend/`, no stray temp files. Commit:
+
 ```bash
 git add frontend/src/app/lesson-catalog.ts frontend/src/app/features/01-angular-basics frontend/src/app/features/00-home/home.spec.ts frontend/src/app/app.routes.spec.ts frontend/src/app/app.spec.ts README.md docs/ROADMAP.md
 git commit -m "feat(lesson-01): add Angular basics lesson"
 ```
+
 (Include only files actually changed.) Do not push until the whole-delivery review and final verification pass.
 
 **Review gate:** fresh reviewer loads `requesting-code-review` and `ponytail-review`, checks Lesson 01 scope matches spec (no premature `computed`/`effect`/control flow/service/routing), tests, accessibility, docs accuracy/beginner clarity, and no dead links. Loop fixes until clean.

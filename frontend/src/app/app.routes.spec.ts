@@ -30,6 +30,8 @@ describe('routes', () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/lessons/01-angular-basics');
     expect(harness.routeNativeElement?.textContent).toContain('Angular Basics');
-    expect(harness.routeNativeElement?.querySelector('[data-testid="count"]')?.textContent?.trim()).toBe('0');
+    expect(
+      harness.routeNativeElement?.querySelector('[data-testid="count"]')?.textContent?.trim(),
+    ).toBe('0');
   });
 });
