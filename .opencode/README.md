@@ -1,0 +1,84 @@
+# OpenCode setup for AngularStudy
+
+Project-level OpenCode V2 configuration, vendored so it is self-contained and pinned.
+
+## Layout
+
+```
+AngularStudy/
+├── AGENTS.md                         # skill/command routing rules (loaded by OpenCode)
+└── .opencode/                        # OpenCode project config directory (auto-discovered)
+    ├── opencode.json                 # loads the two plugins + enables todowrite
+    ├── README.md                     # this file
+    └── vendor/
+        ├── superpowers/              # obra/superpowers v7.1.0
+        │   ├── index.js              # local plugin directory entrypoint
+        │   ├── .opencode/plugins/superpowers.js
+        │   └── skills/               # 15 skills, registered via ctx.skill.transform
+        └── ponytail/                 # DietrichGebert/ponytail v5.4.0
+            ├── .opencode/plugins/    # local plugin dir: index.js -> ponytail.mjs
+            ├── .opencode/command/    # 7 slash commands
+            ├── hooks/                # shared instruction/mode builder
+            ├── skills/               # 7 skills
+            └── AGENTS.md             # Ponytail ruleset (upstream copy)
+```
+
+## Loaded plugins
+
+`.opencode/opencode.json`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    "./vendor/superpowers",
+    "./vendor/ponytail/.opencode/plugins"
+  ],
+  "experimental": {
+    "todo": true
+  }
+}
+```
+
+- **Superpowers** — configured as the repository directory containing `index.js`, per `docs/README.opencode.md` ("For a local V2 installation, configure the repository directory containing `index.js`"). It registers all 15 skills and injects the `using-superpowers` bootstrap on `context`, `compaction`, and `generate`.
+- **Ponytail** — configured as the checkout's `.opencode/plugins` directory, per `INSTALL.md` ("point it at the absolute path of the checkout's `.opencode/plugins` directory"). It registers the 7 `/ponytail*` commands and 7 skills, injects the ruleset every turn, and persists the active level.
+- Relative plugin paths resolve from the config file (`.opencode/`), so both entries point into `.opencode/vendor/`.
+
+## Pinned versions
+
+| Package | Release | Commit |
+| --- | --- | --- |
+| `obra/superpowers` | `v7.1.0` | `522986dabe61efd8bee711a6ffe30df679cf6195` |
+| `DietrichGebert/ponytail` | `v5.4.0` | `4b36f09c2754e7663f93afe1ee8b79b684e59356` |
+
+Vendored files:
+
+- Superpowers: `index.js`, `package.json`, `LICENSE`, `.opencode/plugins/superpowers.js`, `skills/`.
+- Ponytail: `.opencode/plugins/`, `.opencode/command/`, `hooks/`, `skills/`, `package.json`, `LICENSE`, `README.md`, `AGENTS.md` (kept inside vendor only).
+
+## Verify loaded config
+
+The `opencode api` CLI targets the server's default location (not the project), so verify with a private server started from this workspace:
+
+```bash
+cd /Users/aslamshaikh/Projects/AngularStudy
+opencode serve --port 4099 --hostname 127.0.0.1 > .opencode/.verify.log 2>&1 &
+VERIFY_PID=$!
+sleep 2
+PW=$(awk '/server password/{print $3}' .opencode/.verify.log)
+curl -s -u "opencode:$PW" http://127.0.0.1:4099/api/plugin
+curl -s -u "opencode:$PW" http://127.0.0.1:4099/api/skill
+curl -s -u "opencode:$PW" http://127.0.0.1:4099/api/command
+kill "$VERIFY_PID"; rm -f .opencode/.verify.log
+```
+
+Expected: plugins `superpowers` and `ponytail` active; 25 skills (22 configured + 3 OpenCode built-ins); 11 commands (7 Ponytail + 4 built-ins: `automation`, `goal`, `init`, `review`). Configured Ponytail commands: `ponytail`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-review`, `ponytail-task-to-pr`.
+
+## Updating
+
+1. Clone the new tag of the upstream repo into a temporary directory.
+2. Replace the matching vendored files under `.opencode/vendor/`.
+3. Update the version/commit table above.
+4. Re-run the verification commands.
+
+Ponytail mode state is stored by the plugin at `${XDG_CONFIG_HOME:-~/.config}/opencode/.ponytail-active` when `/ponytail` commands are used. Default mode can be set with `PONYTAIL_DEFAULT_MODE` (`lite`, `full`, `ultra`, `off`) or `~/.config/ponytail/config.json` (`{"defaultMode":"full"}`).
