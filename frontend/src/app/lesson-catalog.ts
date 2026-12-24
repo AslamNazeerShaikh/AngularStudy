@@ -7,4 +7,14 @@ export interface LessonSummary {
   readonly loadComponent: () => Promise<Type<unknown>>;
 }
 
-export const LESSON_CATALOG: readonly LessonSummary[] = [];
+export const LESSON_CATALOG: readonly LessonSummary[] = [
+  {
+    id: '01-angular-basics',
+    title: 'Angular Basics',
+    summary: 'Bootstrapping, components, templates, and your first signal.',
+    loadComponent: () =>
+      import('./features/01-angular-basics/angular-basics').then(
+        (module) => module.AngularBasics,
+      ),
+  },
+];

@@ -49,4 +49,13 @@ describe('App', () => {
     );
     expect(links.length).toBe(LESSON_CATALOG.length);
   });
+
+  it('should render a navigation link to Lesson 01', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const link = fixture.nativeElement.querySelector(
+      'nav[aria-label="Lessons"] a[href="/lessons/01-angular-basics"]',
+    ) as HTMLAnchorElement | null;
+    expect(link?.textContent?.trim()).toBe('Angular Basics');
+  });
 });

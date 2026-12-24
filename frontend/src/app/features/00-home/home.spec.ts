@@ -29,4 +29,17 @@ describe('Home', () => {
     const links = fixture.nativeElement.querySelectorAll('a[href^="/lessons/"]');
     expect(links.length).toBe(LESSON_CATALOG.length);
   });
+
+  it('should link to Lesson 01 with its title and summary', async () => {
+    const fixture = TestBed.createComponent(Home);
+    await fixture.whenStable();
+    const link = fixture.nativeElement.querySelector(
+      'a[href="/lessons/01-angular-basics"]',
+    ) as HTMLAnchorElement | null;
+    expect(link).toBeTruthy();
+    expect(link?.textContent).toContain('Angular Basics');
+    expect(link?.textContent).toContain(
+      'Bootstrapping, components, templates, and your first signal.',
+    );
+  });
 });

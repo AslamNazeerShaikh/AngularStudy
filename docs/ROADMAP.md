@@ -6,8 +6,8 @@ Status values: `Planned`, `In progress`, `Done`.
 
 | # | Folder | Topic | Status |
 |---|--------|-------|--------|
-| 00 | `00-home` | Course dashboard and navigation (root route, not a catalog lesson) | In progress — [README](../frontend/src/app/features/00-home/README.md) |
-| 01 | `01-angular-basics` | How Angular boots, components, templates, interpolation, events, first signal | In progress |
+| 00 | `00-home` | Course dashboard and navigation (root route, not a catalog lesson) | Done — [README](../frontend/src/app/features/00-home/README.md) |
+| 01 | `01-angular-basics` | How Angular boots, components, templates, interpolation, events, first signal | Done — [README](../frontend/src/app/features/01-angular-basics/README.md) |
 | 02 | `02-template-control-flow` | `@if`, `@for` with `track`, `@switch`, class/style bindings | Planned |
 | 03 | `03-signals-in-depth` | `signal`, `computed`, `effect`, derived state patterns | Planned |
 | 04 | `04-component-communication` | Signal `input`, `output`, `model`, content projection, lifecycle | Planned |
