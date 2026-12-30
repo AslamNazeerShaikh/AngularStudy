@@ -8,8 +8,8 @@ This workspace is configured with three complementary OpenCode skill systems, ve
 
 ## Vendored tooling — keep upstream intact
 
-- `.opencode/vendor/` holds unmodified upstream snapshots. Never edit files inside vendor directories; make project-specific changes in `.opencode/opencode.json`, `.opencode/README.md`, or this file.
-- Upstream docs/instructions inside vendor (for example `.opencode/vendor/mattpocock-skills/AGENTS.md`) describe how to maintain that upstream project, not this workspace. Ignore them for AngularStudy work and follow this root `AGENTS.md`.
+- `.opencode/vendor/` holds upstream snapshots kept byte-for-byte except upstream `AGENTS.md` files renamed to `AGENTS.upstream.md` (Ponytail, Matt Pocock) so OpenCode cannot inject them. Never edit vendor contents; make project-specific changes in `.opencode/opencode.json`, `.opencode/README.md`, or this file.
+- Upstream docs/instructions inside vendor (for example `.opencode/vendor/mattpocock-skills/AGENTS.upstream.md`) describe how to maintain that upstream project, not this workspace. Ignore them for AngularStudy work and follow this root `AGENTS.md`.
 - Do not add duplicate skill copies outside vendor or wire global OpenCode config; keep skill/plugin setup project-local and pinned as documented in `.opencode/README.md`.
 
 ## Workspace boundaries — never make a mess in the system
