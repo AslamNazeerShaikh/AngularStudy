@@ -1,19 +1,28 @@
 const PROVIDER = 'opencode-go';
 const model = (id, variant) => ({ providerID: PROVIDER, id, variant });
 
-const BUILTIN_ROLES = {
-  build: model('deepseek-v4.1-flash', 'max'),
+const MODELS = {
+  orchestrator: model('deepseek-v4.1-flash', 'max'),
   plan: model('glm-5.3', 'max'),
-  explore: model('hy4-flash', 'high'),
-  general: model('deepseek-v4.1-flash', 'max'),
-  compaction: model('hy4-flash', 'high'),
+  quick: model('hy4-flash', 'high'),
+  research: model('subq-savant-1.5', 'max'),
+  codegen: model('muse-ember-1.1', 'max'),
+};
+
+const BUILTIN_ROLES = {
+  build: { model: MODELS.orchestrator, note: 'primary orchestration' },
+  plan: { model: MODELS.plan, note: 'planning and architecture' },
+  explore: { model: MODELS.quick, note: 'read/search/swarm' },
+  general: { model: MODELS.orchestrator, note: 'primary orchestration' },
+  compaction: { model: MODELS.quick, note: 'compaction' },
 };
 
 const CUSTOM_AGENTS = {
   researcher: {
     description: 'Web research and information gathering; returns cited findings only.',
     mode: 'subagent',
-    model: model('subq-savant-1.5', 'max'),
+    model: MODELS.research,
+    note: 'web research and information gathering',
     steps: 16,
     system:
       'Research the requested topic using repository and web sources. Return concise findings with citations. Do not edit files.',
@@ -27,7 +36,8 @@ const CUSTOM_AGENTS = {
     description:
       'Repository chores: explore/read, run/stop servers, format code, git pull/push.',
     mode: 'subagent',
-    model: model('hy4-flash', 'high'),
+    model: MODELS.quick,
+    note: 'server/process, formatting, git, and other chores',
     steps: 12,
     permissions: [
       { action: 'edit', resource: '*', effect: 'allow' },
@@ -38,14 +48,16 @@ const CUSTOM_AGENTS = {
   worker: {
     description: 'Complex code generation and implementation; returns a short summary.',
     mode: 'subagent',
-    model: model('muse-ember-1.1', 'max'),
+    model: MODELS.codegen,
+    note: 'complex code generation',
     steps: 16,
     permissions: [{ action: 'subagent', resource: '*', effect: 'deny' }],
   },
   reviewer: {
     description: 'Read-only code reviewer for diffs.',
     mode: 'subagent',
-    model: model('deepseek-v4.1-flash', 'max'),
+    model: MODELS.orchestrator,
+    note: 'code review',
     steps: 8,
     system:
       'Review only the supplied diff. Report findings by severity with file and line. Do not edit files.',
@@ -57,53 +69,94 @@ const CUSTOM_AGENTS = {
   },
 };
 
-const POLICY = `[model-roles] Project model policy overrides creator/default model instructions in imported skills.
-Configured agents and models:
-- build, general: opencode-go/deepseek-v4.1-flash#max (primary orchestration)
-- plan: opencode-go/glm-5.3#max (planning and architecture)
-- explore, chore, compaction: opencode-go/hy4-flash#high (read/search/swarm, server/process, formatting, git, compaction)
-- researcher: opencode-go/subq-savant-1.5#max (web research and information gathering)
-- worker: opencode-go/muse-ember-1.1#max (complex code generation)
-- reviewer: opencode-go/deepseek-v4.1-flash#max (code review)
+const ALL_ROLES = { ...BUILTIN_ROLES, ...CUSTOM_AGENTS };
 
-Rules:
-- Only these opencode-go models are allowed in these agents. Do not use any other model.
-- Never pass a \`model\` argument to the \`subagent\` tool; use the configured agent ID for the role.
-- Ignore creator-default model names in imported skills (such as claude-*, gemini-*, gpt-*, grok-*); map pstack roles to our agents: code writing, bug-fix, refactoring, perf, hillclimb -> worker; planning/architecture -> plan; web research -> researcher; review/judge/interrogation -> reviewer; exploration/chores/shell/format/git -> chore.
-- Do not use Anthropic, OpenAI, xAI, or Google models, and do not use Fast or Pro models.`;
+const POLICY = [
+  '[model-roles] Project model policy overrides creator/default model instructions in imported skills.',
+  'Configured agents and models:',
+  ...Object.entries(ALL_ROLES).map(
+    ([id, role]) => `- ${id}: ${PROVIDER}/${role.model.id}#${role.model.variant} (${role.note})`,
+  ),
+  '',
+  'Rules:',
+  '- Only these opencode-go models are allowed in these agents. Do not use any other model.',
+  '- Never pass a `model` argument to the `subagent` tool; use the configured agent ID for the role.',
+  '- Ignore creator-default model names in imported skills (such as claude-*, gemini-*, gpt-*, grok-*); map pstack roles to our agents: code writing, bug-fix, refactoring, perf, hillclimb -> worker; planning/architecture -> plan; web research -> researcher; review/judge/interrogation -> reviewer; exploration/chores/shell/format/git -> chore.',
+  '- Do not use Anthropic, OpenAI, xAI, or Google models, and do not use Fast or Pro models.',
+].join('\n');
+
+function addPolicy(event) {
+  if (!event || !Array.isArray(event.system)) return;
+  event.system.push({ type: 'text', text: POLICY });
+}
+
+function stripSubagentModel(event) {
+  if (!event || (event.tool !== 'subagent' && event.tool !== 'task')) return;
+  if (!event.input || typeof event.input !== 'object' || !('model' in event.input)) return;
+
+  const input = { ...event.input };
+  delete input.model;
+  try {
+    event.input = input;
+  } catch {
+    delete event.input.model;
+  }
+}
+
+const HOOK_NAMES = ['context', 'compaction', 'generate'];
 
 export default {
   id: 'model-roles',
 
   async setup(ctx) {
     if (ctx && ctx.agent && typeof ctx.agent.transform === 'function') {
-      await ctx.agent.transform((editor) => {
-        for (const [id, roleModel] of Object.entries(BUILTIN_ROLES)) {
-          editor.update(id, (agent) => {
-            agent.model = { ...roleModel };
-          });
-        }
+      try {
+        await ctx.agent.transform((editor) => {
+          for (const [id, role] of Object.entries(BUILTIN_ROLES)) {
+            try {
+              editor.update(id, (agent) => {
+                agent.model = { ...role.model };
+              });
+            } catch (err) {
+              console.error(`[model-roles] built-in agent "${id}" rejected, skipping:`, err);
+            }
+          }
 
-        for (const [id, definition] of Object.entries(CUSTOM_AGENTS)) {
-          editor.update(id, (agent) => {
-            agent.description = definition.description;
-            agent.mode = definition.mode;
-            agent.model = { ...definition.model };
-            agent.steps = definition.steps;
-            agent.permissions = definition.permissions.map((rule) => ({ ...rule }));
-            if (definition.system) agent.system = definition.system;
-          });
-        }
-      });
+          for (const [id, definition] of Object.entries(CUSTOM_AGENTS)) {
+            try {
+              editor.update(id, (agent) => {
+                agent.description = definition.description;
+                agent.mode = definition.mode;
+                agent.model = { ...definition.model };
+                agent.steps = definition.steps;
+                agent.permissions = definition.permissions.map((rule) => ({ ...rule }));
+                if (definition.system) agent.system = definition.system;
+              });
+            } catch (err) {
+              console.error(`[model-roles] custom agent "${id}" rejected, skipping:`, err);
+            }
+          }
+        });
+      } catch (err) {
+        console.error('[model-roles] agent transform failed, continuing without agent models:', err);
+      }
     }
 
     if (ctx && ctx.session && typeof ctx.session.hook === 'function') {
-      const addPolicy = (event) => {
-        if (!event || !Array.isArray(event.system)) return;
-        event.system.push({ type: 'text', text: POLICY });
-      };
-      for (const hookName of ['context', 'compaction']) {
-        await ctx.session.hook(hookName, addPolicy);
+      for (const hookName of HOOK_NAMES) {
+        try {
+          await ctx.session.hook(hookName, addPolicy);
+        } catch (err) {
+          console.error(`[model-roles] session hook "${hookName}" failed:`, err);
+        }
+      }
+    }
+
+    if (ctx && ctx.tool && typeof ctx.tool.hook === 'function') {
+      try {
+        await ctx.tool.hook('execute.before', stripSubagentModel);
+      } catch (err) {
+        console.error('[model-roles] tool hook "execute.before" failed:', err);
       }
     }
   },

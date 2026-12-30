@@ -14,45 +14,76 @@ function makeAgent(id, overrides = {}) {
   };
 }
 
-function makeEditor(initialAgents = {}) {
+function makeEditor(initialAgents = {}, failIds = new Set()) {
   const agents = new Map(
     Object.entries(initialAgents).map(([id, agent]) => [id, structuredClone(agent)]),
   );
-  const updated = [];
 
   return {
     agents,
-    updated,
-    list: () => [...agents.values()],
     get: (id) => agents.get(id),
     update(id, fn) {
+      if (failIds.has(id)) throw new Error(`agent ${id} rejected`);
       const agent = agents.get(id) ?? makeAgent(id);
       fn(agent);
       agents.set(id, agent);
-      updated.push(id);
     },
   };
 }
 
-async function runSetup(initialAgents = {}) {
-  const editor = makeEditor(initialAgents);
+async function runSetup({
+  initialAgents = {},
+  failAgentIds = [],
+  failTransform = false,
+  failHooks = [],
+} = {}) {
+  const editor = makeEditor(initialAgents, new Set(failAgentIds));
   const hooks = new Map();
+  const toolHooks = new Map();
   await plugin.setup({
-    agent: { transform: async (cb) => cb(editor) },
-    session: { hook: async (name, cb) => hooks.set(name, cb) },
+    agent: {
+      transform: async (cb) => {
+        if (failTransform) throw new Error('agent transform failed');
+        cb(editor);
+      },
+    },
+    session: {
+      hook: async (name, cb) => {
+        if (failHooks.includes(name)) throw new Error(`hook ${name} failed`);
+        hooks.set(name, cb);
+      },
+    },
+    tool: {
+      hook: async (name, cb) => toolHooks.set(name, cb),
+    },
   });
-  return { editor, hooks };
+  return { editor, hooks, toolHooks };
+}
+
+async function silenceErrors(fn) {
+  const original = console.error;
+  console.error = () => {};
+  try {
+    return await fn();
+  } finally {
+    console.error = original;
+  }
 }
 
 const model = (id, variant) => ({ providerID: 'opencode-go', id, variant });
 
 test('assigns allowed models to built-in agents without overwriting their other fields', async () => {
   const { editor } = await runSetup({
-    build: makeAgent('build', { description: 'Build custom', permissions: [{ action: 'shell', resource: '*', effect: 'allow' }] }),
-    plan: makeAgent('plan'),
-    explore: makeAgent('explore', { mode: 'subagent' }),
-    general: makeAgent('general', { mode: 'subagent' }),
-    compaction: makeAgent('compaction', { hidden: true }),
+    initialAgents: {
+      build: makeAgent('build', {
+        description: 'Build custom',
+        permissions: [{ action: 'shell', resource: '*', effect: 'allow' }],
+      }),
+      plan: makeAgent('plan'),
+      explore: makeAgent('explore', { mode: 'subagent' }),
+      general: makeAgent('general', { mode: 'subagent' }),
+      compaction: makeAgent('compaction', { hidden: true }),
+    },
   });
 
   expect(editor.agents.get('build').model).toEqual(model('deepseek-v4.1-flash', 'max'));
@@ -112,25 +143,91 @@ test('registers custom research, chore, codegen, and review agents with allowed 
   ]);
 });
 
-test('injects the allowed model policy into context and compaction prompts', async () => {
+test('injects the allowed model policy into context, compaction, and generate prompts', async () => {
   const { hooks } = await runSetup();
-  expect([...hooks.keys()].sort()).toEqual(['compaction', 'context']);
+  expect([...hooks.keys()].sort()).toEqual(['compaction', 'context', 'generate']);
 
-  for (const hookName of ['context', 'compaction']) {
+  for (const hookName of ['context', 'compaction', 'generate']) {
     const event = { system: [] };
     await hooks.get(hookName)(event);
     expect(event.system).toHaveLength(1);
     expect(event.system[0].type).toBe('text');
     const text = event.system[0].text;
     expect(text).toContain('[model-roles]');
-    expect(text).toContain('deepseek-v4.1-flash#max');
-    expect(text).toContain('glm-5.3#max');
-    expect(text).toContain('hy4-flash#high');
-    expect(text).toContain('subq-savant-1.5#max');
-    expect(text).toContain('muse-ember-1.1#max');
     expect(text).toContain('Never pass a `model` argument to the `subagent` tool');
     expect(text).toContain('Ignore creator-default model names');
     expect(text).toContain('Anthropic, OpenAI, xAI, or Google');
     expect(text).toContain('Fast or Pro');
   }
+});
+
+test('policy text stays in sync with every configured agent model', async () => {
+  const { editor, hooks } = await runSetup();
+  const event = { system: [] };
+  await hooks.get('context')(event);
+  const text = event.system[0].text;
+
+  for (const id of [
+    'build',
+    'general',
+    'plan',
+    'explore',
+    'compaction',
+    'researcher',
+    'chore',
+    'worker',
+    'reviewer',
+  ]) {
+    const { providerID, id: modelId, variant } = editor.agents.get(id).model;
+    expect(text).toContain(`- ${id}: ${providerID}/${modelId}#${variant}`);
+  }
+});
+
+test('strips model overrides from subagent tool calls and leaves other tools alone', async () => {
+  const { toolHooks } = await runSetup();
+  expect([...toolHooks.keys()]).toEqual(['execute.before']);
+  const before = toolHooks.get('execute.before');
+
+  const subagentCall = {
+    tool: 'subagent',
+    input: { agent: 'worker', prompt: 'implement this', model: 'anthropic/claude-opus-5-5#max' },
+  };
+  await before(subagentCall);
+  expect(subagentCall.input).toEqual({ agent: 'worker', prompt: 'implement this' });
+
+  const taskCall = {
+    tool: 'task',
+    input: { subagent_type: 'general', prompt: 'review', model: 'opencode-go/kimi-k3.2-flash#max' },
+  };
+  await before(taskCall);
+  expect(taskCall.input).toEqual({ subagent_type: 'general', prompt: 'review' });
+
+  const readCall = { tool: 'read', input: { filePath: 'x', model: 'keep-me' } };
+  await before(readCall);
+  expect(readCall.input).toEqual({ filePath: 'x', model: 'keep-me' });
+});
+
+test('keeps registering remaining agents and policy hooks when one registration fails', async () => {
+  const { editor, hooks, toolHooks } = await silenceErrors(() =>
+    runSetup({
+      failAgentIds: ['plan'],
+      failHooks: ['compaction'],
+    }),
+  );
+
+  expect(editor.agents.get('build').model).toEqual(model('deepseek-v4.1-flash', 'max'));
+  expect(editor.agents.get('plan')).toBeUndefined();
+  expect(editor.agents.get('worker').model).toEqual(model('muse-ember-1.1', 'max'));
+  expect([...hooks.keys()].sort()).toEqual(['context', 'generate']);
+  expect(toolHooks.has('execute.before')).toBe(true);
+});
+
+test('registers policy and tool hooks even if agent transform rejects', async () => {
+  const { editor, hooks, toolHooks } = await silenceErrors(() =>
+    runSetup({ failTransform: true }),
+  );
+
+  expect(editor.agents.size).toBe(0);
+  expect([...hooks.keys()].sort()).toEqual(['compaction', 'context', 'generate']);
+  expect(toolHooks.has('execute.before')).toBe(true);
 });
