@@ -1,15 +1,16 @@
 # Agent Instructions — Skills & Commands
 
-This workspace loads three complementary OpenCode systems, all project-local under `.opencode/` and configured in `.opencode/opencode.json`:
+This workspace loads four complementary OpenCode systems, all project-local under `.opencode/` and configured in `.opencode/opencode.json`:
 
 - **Superpowers** (`obra/superpowers` v7.1.0) — local plugin; registers 15 process skills and injects the `using-superpowers` bootstrap into top-level sessions.
 - **Ponytail** (`DietrichGebert/ponytail` v5.4.0) — local plugin; registers 7 skills and 7 `/ponytail*` commands and injects the active ruleset (`full` by default).
-- **Matt Pocock skills** (`mattpocock/skills` @ `558baad`, MIT) — loaded by `.opencode/local-plugins/mattpocock-skills/index.js` as a local plugin; registers 39 skills (9 model-visible, 30 hidden; list below). No ruleset is injected.
+- **Matt Pocock skills** (`mattpocock/skills` @ `558baad`, MIT) — loaded by `.opencode/local-plugins/vendor-skills/index.js` as a local plugin; registers 39 skills (15 model-visible, 24 hidden; list below). No ruleset is injected.
+- **pstack** (`backnotprop/pstack` @ `dc8edf6`, MIT; mirror of `cursor/plugins/pstack`) — loaded by the same `vendor-skills` plugin; registers 60 skills (1 model-visible: `setup-pstack`; 59 hidden) plus the collision aliases `pstack-tdd` and `pstack-teach`. No ruleset is injected.
 
 ## Vendored tooling — keep upstream intact
 
-- `.opencode/vendor/` holds upstream snapshots kept byte-for-byte except upstream `AGENTS.md` files renamed to `AGENTS.upstream.md` (Ponytail, Matt Pocock) so OpenCode cannot inject them. Never edit vendor contents; make project-specific changes in `.opencode/opencode.json`, `.opencode/local-plugins/`, `.opencode/README.md`, or this file.
-- Upstream docs/instructions inside vendor (for example `.opencode/vendor/mattpocock-skills/AGENTS.upstream.md`) describe how to maintain that upstream project, not this workspace. Ignore them for AngularStudy work and follow this root `AGENTS.md`.
+- `.opencode/vendor/` holds upstream snapshots kept byte-for-byte except upstream `AGENTS.md` files renamed to `AGENTS.upstream.md` (Ponytail, Matt Pocock) so OpenCode cannot inject them. Never edit vendor contents and never drop vendor skills; make project-specific changes in `.opencode/opencode.json`, `.opencode/local-plugins/`, `.opencode/README.md`, or this file.
+- Upstream docs/instructions inside vendor (for example `.opencode/vendor/mattpocock-skills/AGENTS.upstream.md`, `.opencode/vendor/pstack/README.md`) describe how to maintain that upstream project, not this workspace. Ignore them for AngularStudy work and follow this root `AGENTS.md`.
 - Do not add duplicate skill copies outside `.opencode` or wire global OpenCode config; keep skill/plugin setup project-local and pinned as documented in `.opencode/README.md`.
 
 ## Workspace boundaries — never make a mess in the system
@@ -27,31 +28,27 @@ Load applicable skills with OpenCode's native `skill` tool using the exact ID be
 **Unified precedence (avoid duplicate workflows):**
 
 - Design/planning: Superpowers `brainstorming` default, then Superpowers `writing-plans`; Matt `grilling`/`grill-me` only on explicit request (`grill-me` calls `grilling`).
-- Implementation: Superpowers `test-driven-development` default; Matt `tdd` is hidden and used only by a Matt flow or explicit request.
-- Debugging: Superpowers `systematic-debugging` default; Matt `diagnosing-bugs` hidden/explicit.
-- Review: Superpowers `requesting-code-review` + `ponytail-review` default; Matt `code-review` is hidden/explicit and used internally by Matt implement flows.
-- Skill/agent docs: Superpowers `writing-skills` for skills; Matt `writing-for-agents` hidden/explicit for `AGENTS.md`/reference docs.
-- Matt `git-guardrails-claude-code` is Claude Code-only and hidden here.
-- Hidden Matt skills are not advertised; load one by exact ID only when the user names/references it or a named Matt flow calls it. Where Matt skill text mentions `/skill-name`, load that skill by ID (users can use `@skill-name`).
+- Implementation: Superpowers `test-driven-development` default; Matt `tdd`/`pstack-tdd` only on explicit request or when a Matt/pstack flow calls them.
+- Debugging: Superpowers `systematic-debugging` default; Matt `diagnosing-bugs`/pstack diagnosis flows explicit.
+- Review: Superpowers `requesting-code-review` + `ponytail-review` default; Matt `code-review`, pstack `interrogate`/`no-comments`, and pstack flows explicit.
+- Skill/agent docs: Superpowers `writing-skills` for skills; Matt `writing-for-agents` for `AGENTS.md`/reference docs when explicitly requested.
+- Matt `git-guardrails-claude-code` is Claude Code-only; pstack is a separate optional workflow library (see below).
+- Upstream-hidden Matt/pstack skills are not advertised; load one by exact ID only when the user names/references it or a named flow calls it. Where vendor skill text mentions `/skill-name`, load that skill by ID (users can use `@skill-name`). Where pstack mentions `/name`, the registered ID is usually `name` (or `pstack-tdd`/`pstack-teach` for collisions).
 - Parallel independent work: Superpowers `dispatching-parallel-agents`; plan tasks via `subagent-driven-development`.
 
-**Model-visible Matt complements (auto-listed by OpenCode):** `codebase-design`, `domain-modeling`, `pr`, `prototype`, `research`, `wizard`, `perfect-docs`, `migrate-to-shoehorn`, `scaffold-exercises`. The other 30 Matt skills are hidden below.
+**Matt Pocock skills (39 registered; 15 model-visible as shipped):** visible IDs are `code-review`, `codebase-design`, `diagnosing-bugs`, `domain-modeling`, `git-guardrails-claude-code`, `grilling`, `migrate-to-shoehorn`, `perfect-docs`, `pr`, `prototype`, `research`, `scaffold-exercises`, `tdd`, `wizard`, `writing-for-agents` (OpenCode lists their descriptions). The other 24 upstream-hidden skills are below; no vendor skill is hidden by our plugin.
 
 **Superpowers lifecycle (all 15 visible):** `using-superpowers` (bootstrap auto-injected; never load it again), `brainstorming` → `writing-plans` → `using-git-worktrees` (asks consent) → `subagent-driven-development` or `executing-plans` + `test-driven-development` → `requesting-code-review`/`receiving-code-review` + `ponytail-review` → `verification-before-completion` → `finishing-a-development-branch`. Bugs start with `systematic-debugging`; 2+ independent tasks use `dispatching-parallel-agents`; skill edits use `writing-skills`; broken Superpowers sessions use `diagnosing-superpowers`.
 
 **Ponytail skills/commands (7 visible):** `ponytail` (smallest complete change; YAGNI), `ponytail-review` (connected-code quality review), `ponytail-audit` (whole-repo report), `ponytail-debt` (`shortcut:` ledger), `ponytail-gain` (benchmark), `ponytail-help`, `ponytail-task-to-pr` (**explicit user only — never auto-invoke**). Slash commands: `/ponytail [lite|full|ultra|off]` (`/ponytail default <level>` saves default), `/ponytail-review [target]`, `/ponytail-audit [folder]`, `/ponytail-debt`, `/ponytail-gain`, `/ponytail-help`, `/ponytail-task-to-pr <task>`; built-ins: `automation`, `goal`, `init`, `review`. Read-only reports never change code or mode.
 
-**Matt hidden/user-invoked skills (30; load only on explicit request or from a named Matt flow):**
+**Matt upstream-hidden skills (24; load only on explicit request or from a named Matt flow):**
 
 | Skill ID | Use when |
 | --- | --- |
 | `ask-matt` | User asks which Matt skill or flow fits. |
-| `code-review` | Two-axis review since a fixed point (standards + spec); hidden to avoid overlap. |
-| `diagnosing-bugs` | Feedback-loop-first diagnosis for hard bugs/perf; hidden to avoid overlap. |
-| `git-guardrails-claude-code` | Claude Code git hook setup only; inapplicable in OpenCode. |
 | `grill-me` | Relentless plan/design interview (delegates to `grilling`). |
 | `grill-with-docs` | Grilling that also builds `GLOSSARY.md` and ADRs. |
-| `grilling` | Design-tree interview primitive; hidden to avoid overlap. |
 | `setup-matt-pocock-skills` | One-time repo setup for issue tracker, labels, domain docs. |
 | `to-spec` | Turn conversation into a spec on the configured tracker. |
 | `to-tickets` | Break a plan/spec into tracer-bullet tickets with blocking edges. |
@@ -73,10 +70,16 @@ Load applicable skills with OpenCode's native `skill` tool using the exact ID be
 | `writing-beats` | Assemble raw material into writing beats (in-progress). |
 | `writing-fragments` | Mine raw writing fragments (in-progress). |
 | `writing-shape` | Shape raw material into an article (in-progress). |
-| `tdd` | Red-green-refactor TDD; hidden to avoid overlap. |
-| `writing-for-agents` | Agent-facing docs/skills; hidden to avoid overlap. |
 
 Matt notes: flows that read the issue tracker or domain docs (`code-review`, `to-spec`, `to-tickets`, `triage`, `wayfinder`, `implement`, `implement-spec`) expect `docs/agents/*` from `setup-matt-pocock-skills`; ask before running setup because it writes `docs/agents/*`, may create tracker labels or a git remote, and edits root `AGENTS.md`. `handoff`/`claude-handoff` default to OS temp dirs — redirect to workspace or get approval. Upstream caveat: `research` spawns a background child without restricting agent type, so tell the child not to spawn another subagent and stop duplicate research tasks (upstream issue #530). In-progress/unpromoted skills: `perfect-docs` (visible), `claude-handoff`, `ea`, `loop-me`, `setup-ts-deep-modules`, `software-factory`, `writing-beats`, `writing-fragments`, `writing-shape`.
+
+### pstack (60 skills; optional explicit workflow library)
+
+`pstack` is a separate optional library; use it only when the user explicitly asks for pstack/`@poteto-mode` or names a pstack skill. Its main entry points are `setup-pstack` (the only model-visible pstack skill; configures per-role models but writes `~/.agents/pstack-models.md` outside this workspace, so ask before running and note pstack works with defaults if that file is absent), `poteto-mode` (main orchestrator with 22 playbooks; user-invoked), and `poteto-help` (router). Pstack skills reference each other by relative file links under `.opencode/vendor/pstack/skills/<name>/SKILL.md`; OpenCode IDs match directory names except the two collisions with Matt: use `pstack-tdd` for pstack's `tdd` and `pstack-teach` for pstack's `teach` (Matt keeps `tdd` and `teach`).
+
+Pstack skills (all registered; 59 hidden upstream + visible `setup-pstack`): `architect`, `arena`, `automate-me`, `benchmark-checklist`, `blast-radius`, `bro`, `correct`, `create-formal-verification-skill`, `create-verification-skill`, `figure-it-out`, `how`, `in-your-own-words`, `interrogate`, `ketchup`, `ketchup-video`, `maintain-formal-verification-skill`, `maintain-verification-skill`, `make-bot-ui`, `no-comments`, `no-prose`, `poteto-help`, `poteto-mode`, `principle-attack-the-premise`, `principle-boundary-discipline`, `principle-build-the-lever`, `principle-encode-lessons-in-structure`, `principle-exhaust-the-design-space`, `principle-experience-first`, `principle-explain-the-number`, `principle-fix-root-causes`, `principle-foundational-thinking`, `principle-guard-the-context-window`, `principle-laziness-protocol`, `principle-make-operations-idempotent`, `principle-migrate-callers-then-delete-legacy-apis`, `principle-minimize-reader-load`, `principle-model-the-domain`, `principle-never-block-on-the-human`, `principle-outcome-oriented-execution`, `principle-prove-it-works`, `principle-redesign-from-first-principles`, `principle-separate-before-serializing-shared-state`, `principle-sequence-verifiable-units`, `principle-subtract-before-you-add`, `principle-test-behavior-not-implementation`, `principle-type-system-discipline`, `recall`, `reflect`, `reframe`, `setup-pstack`, `sharpen`, `show-me-your-work`, `statechart`, `swarm`, `pstack-tdd`, `pstack-teach`, `technical-writing`, `typescript-best-practices`, `unslop`, `why`.
+
+Pstack caveats: pstack skills spawn subagents and may create worktrees, `/tmp` files (e.g. `arena`), OS temp video files (`ketchup-video`), or harness-specific files; redirect writes into the workspace or get approval per Workspace boundaries. Keep pstack optional unless the user invokes it; do not auto-run hidden pstack skills or duplicate a Superpowers/Ponytail step it already covers.
 
 ### Subagents — context, skills, and parallel work
 
@@ -88,7 +91,7 @@ Every subagent starts with fresh context and is responsible for its own routing 
 - **Parallel work:** split into disjoint tasks/files with no shared mutable state; give each subagent its own scope and output contract; the parent integrates. For 2+ independent tasks use `dispatching-parallel-agents`; for plan tasks use `subagent-driven-development`. Do not have parallel agents edit overlapping files or run overlapping long-lived processes.
 - **Continue, don't respawn:** pass the returned `sessionID` when following up with the same subagent so it keeps its context; start a new subagent only for a genuinely new task.
 - **Handoffs and shared state:** record plans, decisions, and evidence in workspace files rather than only in chat. When the user asks for a handoff, use `handoff` (or in-progress `claude-handoff`); both save to the OS temp directory by default, so redirect the output into the workspace or get approval per Workspace boundaries. Keep artifacts inside the workspace and clean temporary ones up.
-- **All registered skills are available to subagents via the `skill` tool**, including user-invoked/hidden ones when the parent/user explicitly requests them by ID. Subagents do not receive the `using-superpowers` bootstrap (top-level sessions only; subagents skip it by design — do not load `using-superpowers` yourself).
+- **All registered skills are available to subagents via the `skill` tool**, including user-invoked/hidden Matt and pstack skills when the parent/user explicitly requests them by ID. Subagents do not receive the `using-superpowers` bootstrap (top-level sessions only; subagents skip it by design — do not load `using-superpowers` yourself).
 
 ## How the systems combine
 
@@ -97,8 +100,8 @@ Every subagent starts with fresh context and is responsible for its own routing 
 3. **Never cut:** trust-boundary validation, error handling that prevents data loss, security, accessibility, hardware calibration, anything the user asked for, or the small test/self-check Ponytail requires for non-trivial logic. TDD tests are required, not bloat.
 4. **Deliberate shortcuts** get one comment: `shortcut: <the limit>, <when to upgrade>`.
 5. **Reply discipline:** end coding-task replies with one or two lines stating what was skipped/not checked and any risk.
-6. **No redundant loading:** don't reload `using-superpowers`; Ponytail ruleset is injected; Matt skills are never auto-injected, load only relevant IDs.
-7. **Matt Pocock = optional workflow library.** Follow the invocation and overlap rules above and do not duplicate a Superpowers/Ponytail step the task already covers.
+6. **No redundant loading:** don't reload `using-superpowers`; Ponytail ruleset is injected; Matt and pstack skills are never auto-injected, load only relevant IDs.
+7. **Matt Pocock and pstack = optional workflow libraries.** Follow the invocation and overlap rules above and do not duplicate a Superpowers/Ponytail step the task already covers. pstack is used only when the user explicitly invokes it.
 
 ## Commit messages
 
@@ -110,6 +113,6 @@ All commits MUST follow [Conventional Commits v1.0.0](https://www.conventionalco
 
 ## OpenCode V2 tool mapping
 
-- Load a skill → `skill` tool with exact ID; user-invoked/hidden Matt skills only when the user references them (`@skill-id`); never load `using-superpowers`.
+- Load a skill → `skill` tool with exact ID; hidden Matt/pstack skills only when the user references them (`@skill-id`) or a named flow calls them; never load `using-superpowers`.
 - Delegate a subagent → `subagent` tool with `agent: "general"` (or `"explore"` for read-only codebase searches); pass `sessionID` to continue the same child session.
 - Track multi-step work → `todowrite`; read/write/edit/delete → `read`, `write`, `edit`, `patch`, `shell`; Code Mode → `execute` with `tools.*`; search → `grep`, `glob`; web → `webfetch`, `websearch`.
