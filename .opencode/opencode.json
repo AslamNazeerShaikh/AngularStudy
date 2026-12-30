@@ -3,7 +3,8 @@
   "plugins": [
     "./vendor/superpowers",
     "./vendor/ponytail/.opencode/plugins",
-    "./local-plugins/vendor-skills"
+    "./local-plugins/vendor-skills",
+    "./local-plugins/model-roles"
   ],
   "experimental": {
     "todo": true
