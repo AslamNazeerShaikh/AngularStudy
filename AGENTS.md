@@ -82,6 +82,14 @@ Every subagent is responsible for applying this routing discipline to its own wo
 6. **Read-only Ponytail reports** (`/ponytail-review`, `/ponytail-audit`, `/ponytail-debt`, `/ponytail-gain`, `/ponytail-help`) never change code or the Ponytail mode. Offer fixes after reporting; apply them only when the user agrees or they are part of the agreed plan.
 7. **No redundant loading:** the `using-superpowers` bootstrap (top-level sessions only; subagents skip it by design) and the active Ponytail ruleset (when not `off`) are injected automatically; do not reload `using-superpowers` with the `skill` tool. Skill IDs are bare names (no `superpowers:` prefix).
 
+## Commit messages
+
+All commits MUST follow [Conventional Commits v1.0.0](https://www.conventionalcommits.org/en/v1.0.0/#specification):
+
+- Format: `<type>[optional scope][!]: <description>` — for example `feat(lesson-02): add template control flow lesson`.
+- Use `feat` for new features, `fix` for bug fixes, and other standard types (`docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`) as appropriate.
+- Mark breaking changes with `!` before the colon and/or a `BREAKING CHANGE:` footer; put a blank line before the body and another before the footer section.
+
 ## OpenCode V2 tool mapping
 
 - Load a skill → `skill` tool with the exact ID (for example `{"id": "brainstorming"}`).
