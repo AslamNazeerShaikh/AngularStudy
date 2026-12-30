@@ -4,7 +4,7 @@ This workspace is configured with three complementary OpenCode skill systems, ve
 
 - **Superpowers** (`obra/superpowers` v7.1.0) — software-development process skills (brainstorming → planning → TDD → debugging → review → verification → finishing). Loaded as a local plugin; its `using-superpowers` bootstrap is injected automatically into top-level sessions.
 - **Ponytail** (`DietrichGebert/ponytail` v5.4.0) — "lazy senior dev" minimal-change ruleset, `/ponytail*` commands, and matching skills. Loaded as a local plugin; its ruleset is injected on context and compaction requests while an active mode is on (silent when `off`) and its commands/skills are registered by the plugin.
-- **Matt Pocock skills** (`mattpocock/skills` @ `558baad`, MIT) — 39 engineering/productivity skills registered through OpenCode's native `skills` config path (15 model-invoked, 24 user-invoked). No ruleset is injected; each skill loads only when its description matches or the user names it.
+- **Matt Pocock skills** (`mattpocock/skills` @ `558baad`, MIT) — 39 engineering/productivity skills registered through OpenCode's native `skills` config path (15 model-invoked, 24 user-invoked). No ruleset is injected; model-invoked skills load when their description matches, user-invoked ones only when the user names them.
 
 ## Vendored tooling — keep upstream intact
 
@@ -26,7 +26,7 @@ Before acting on a request, check the tables below. When a skill applies, load i
 
 Do not force ceremony on trivial work: a one-line answer, typo fix, or tiny self-contained fix does not need a brainstorming document or an implementation plan. Superpowers explicitly allows small fixes to skip the design doc and plan — show the proposed edits and wait for approval. Ponytail's change discipline applies to coding work while Ponytail is active (the default).
 
-**Precedence and overlap:** Superpowers provides the default end-to-end process; Ponytail provides change discipline on every coding task; Matt Pocock skills are additional workflows. When the user explicitly asks for a Matt skill or the task matches its trigger, use it. Do not run overlapping duplicates in one task unless the user asks: prefer Superpowers `brainstorming` over `grilling`/`grill-me` for the default design flow, Superpowers `test-driven-development` over Matt `tdd`, Superpowers `systematic-debugging` over Matt `diagnosing-bugs`, and Superpowers `requesting-code-review` + `ponytail-review` over Matt `code-review`. Matt's user-invoked skills (marked below) are hidden from the model list; use them only when the user explicitly names or references them. Model-invoked Matt skills may be selected automatically when they fit.
+**Precedence and overlap:** Superpowers provides the default end-to-end process; Ponytail provides change discipline on every coding task; Matt Pocock skills are additional workflows. When the user explicitly asks for a Matt skill or the task matches its trigger, use it. Do not run overlapping duplicates in one task unless the user asks: prefer Superpowers `brainstorming` over `grilling`/`grill-me` for the default design flow, Superpowers `test-driven-development` over Matt `tdd`, Superpowers `systematic-debugging` over Matt `diagnosing-bugs`, Superpowers `requesting-code-review` + `ponytail-review` over Matt `code-review`, Superpowers `writing-skills` for skill authoring, and Matt `writing-for-agents` for `AGENTS.md`/reference docs. See the Matt section for invocation rules.
 
 ### Subagents — context, skills, and parallel work
 
@@ -37,7 +37,7 @@ Every subagent starts with fresh context and is responsible for its own routing 
 - **Define the output:** say what to return (findings ranked by severity with `file:line`, changed files, commands run and their results, unresolved risks). For reviewers, require read-only behavior, no subagents of their own, and a clear verdict.
 - **Parallel work:** split into disjoint tasks/files with no shared mutable state; give each subagent its own scope and output contract; the parent integrates. For 2+ independent tasks use `dispatching-parallel-agents`; for plan tasks use `subagent-driven-development`. Do not have parallel agents edit overlapping files or run overlapping long-lived processes.
 - **Continue, don't respawn:** pass the returned `sessionID` when following up with the same subagent so it keeps its context; start a new subagent only for a genuinely new task.
-- **Handoffs and shared state:** record plans, decisions, and evidence in workspace files rather than only in chat; use `handoff` for a compact handoff document or `claude-handoff` to hand off to a fresh background agent. Keep artifacts inside the workspace and clean temporary ones up.
+- **Handoffs and shared state:** record plans, decisions, and evidence in workspace files rather than only in chat. When the user asks for a handoff, use `handoff` (or in-progress `claude-handoff`); both save to the OS temp directory by default, so redirect the output into the workspace or get approval per Workspace boundaries. Keep artifacts inside the workspace and clean temporary ones up.
 - **All registered skills are available to subagents via the `skill` tool**, including user-invoked ones when the parent/user explicitly requests them by ID. Subagents do not receive the `using-superpowers` bootstrap (top-level sessions only; subagents skip it by design — do not load `using-superpowers` yourself).
 
 ### Superpowers skills (load with the `skill` tool)
@@ -74,7 +74,7 @@ Every subagent starts with fresh context and is responsible for its own routing 
 
 ### Matt Pocock skills (bare IDs, load with the `skill` tool)
 
-All 39 live under `.opencode/vendor/mattpocock-skills/skills/` and register as native OpenCode skills. Invocation is split by upstream frontmatter: model-invoked skills are listed automatically and may be loaded when they fit; user-invoked skills set `disable-model-invocation: true` and are hidden from the model list — use them only when the user explicitly asks for them (for example `@grill-me` or `@setup-matt-pocock-skills`). Flows that persist specs, tickets, labels, or ADRs (`to-spec`, `to-tickets`, `triage`, `wayfinder`, `implement`, `implement-spec`, `retro`) expect the project config created by `setup-matt-pocock-skills` in `docs/agents/*`; ask before running setup because it edits root `AGENTS.md` and writes `docs/agents/`.
+All 39 live under `.opencode/vendor/mattpocock-skills/skills/` and register as native OpenCode skills. Invocation is split by upstream frontmatter: model-invoked skills are listed automatically and may be loaded when they fit; user-invoked skills set `disable-model-invocation: true` and are hidden from the model list — use them only when the user explicitly asks for them (for example `@grill-me` or `@setup-matt-pocock-skills`). Flows that read the issue tracker or domain docs (`code-review`, `to-spec`, `to-tickets`, `triage`, `wayfinder`, `implement`, `implement-spec`) expect the project config created by `setup-matt-pocock-skills` in `docs/agents/*`; ask before running setup because it writes `docs/agents/*`, may create tracker labels or a git remote, and edits root `AGENTS.md`.
 
 **Model-invoked (may be selected automatically):**
 
@@ -148,7 +148,7 @@ In-progress (beta, unpromoted upstream) skills: model-invoked `perfect-docs`; us
 5. **Reply discipline (Ponytail):** end coding-task replies with one or two lines stating what was skipped or not checked, and any risk the user should know.
 6. **Read-only Ponytail reports** (`/ponytail-review`, `/ponytail-audit`, `/ponytail-debt`, `/ponytail-gain`, `/ponytail-help`) never change code or the Ponytail mode. Offer fixes after reporting; apply them only when the user agrees or they are part of the agreed plan.
 7. **No redundant loading:** the `using-superpowers` bootstrap (top-level sessions only; subagents skip it by design) and the active Ponytail ruleset (when not `off`) are injected automatically; do not reload `using-superpowers` with the `skill` tool. Skill IDs are bare names (no `superpowers:` prefix). Matt Pocock skills are never auto-injected; load only the relevant IDs when they fit.
-8. **Matt Pocock = optional workflow library.** No ruleset is injected. Follow the invocation and overlap rules above: user-invoked Matt skills only on explicit request, and do not duplicate a Superpowers/Ponytail step the task already covers.
+8. **Matt Pocock = optional workflow library.** No ruleset is injected. Follow the invocation and overlap rules above, and do not duplicate a Superpowers/Ponytail step the task already covers.
 
 ## Commit messages
 
@@ -160,7 +160,7 @@ All commits MUST follow [Conventional Commits v1.0.0](https://www.conventionalco
 
 ## OpenCode V2 tool mapping
 
-- Load a skill → `skill` tool with the exact ID (for example `{"id": "brainstorming"}`). User-invoked Matt skills are hidden from the automatic list; load one with the `skill` tool by its exact ID only when the user references it as `@skill-id` or by name.
+- Load a skill → `skill` tool with the exact ID (for example `{"id": "brainstorming"}`). User-invoked Matt skills load only when the user references them (`@skill-id`); see the Matt section.
 - Delegate a subagent → `subagent` tool with `agent: "general"` (or `"explore"` for read-only codebase searches); pass `sessionID` to continue the same child session.
 - Track multi-step work → `todowrite` (enabled via `experimental.todo: true`).
 - Read/write/edit/delete files → `read`, `write`, `edit`, `patch` (`patchText` when available; `patch` is model-dependent — when unavailable, use `write` for create/overwrite and `edit` for targeted changes); `shell` for commands and deletion.
