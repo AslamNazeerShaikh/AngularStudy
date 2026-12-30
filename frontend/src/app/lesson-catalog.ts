@@ -15,4 +15,13 @@ export const LESSON_CATALOG: readonly LessonSummary[] = [
     loadComponent: () =>
       import('./features/01-angular-basics/angular-basics').then((module) => module.AngularBasics),
   },
+  {
+    id: '02-template-control-flow',
+    title: 'Template Control Flow',
+    summary: 'Conditional blocks, lists, and dynamic classes and styles.',
+    loadComponent: () =>
+      import('./features/02-template-control-flow/template-control-flow').then(
+        (module) => module.TemplateControlFlow,
+      ),
+  },
 ];

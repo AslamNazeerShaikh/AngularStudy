@@ -1,0 +1,97 @@
+<section class="max-w-3xl space-y-8">
+  <header class="space-y-3">
+    <p class="text-sm font-semibold uppercase tracking-wide text-sky-700">Lesson 02</p>
+    <h1 class="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+      Template Control Flow
+    </h1>
+    <p class="text-base leading-7 text-slate-700">
+      Templates can show different content depending on your data. This lesson uses one small task
+      list to render rows, show or hide a completion message, and pick a status label for each task.
+      Click Advance on a task to move it through its statuses and watch the progress update.
+    </p>
+  </header>
+
+  <section
+    aria-labelledby="task-list-heading"
+    class="space-y-5 rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+  >
+    <div class="space-y-1">
+      <h2 id="task-list-heading" class="text-xl font-semibold text-slate-900">Practice tasks</h2>
+      <p class="text-sm leading-6 text-slate-600">
+        Each task moves from Todo to In progress, then to Done. Advancing a Done task starts it
+        again at Todo.
+      </p>
+    </div>
+
+    <div class="space-y-2">
+      <p
+        data-testid="progress"
+        aria-live="polite"
+        aria-atomic="true"
+        class="text-sm font-medium text-slate-700"
+      >
+        Progress: {{ progress() }}%
+      </p>
+      <div aria-hidden="true" class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+        <div
+          data-testid="progress-bar"
+          [style.width.%]="progress()"
+          class="h-full bg-sky-600 transition-all"
+        ></div>
+      </div>
+    </div>
+
+    @if (allDone()) {
+      <p class="rounded-md bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
+        All tasks are done. Nice work, you finished the Lesson 02 practice.
+      </p>
+    } @else {
+      <p class="text-sm leading-6 text-slate-600">
+        Use the Advance button on a task to move it to the next status.
+      </p>
+    }
+
+    <ul class="space-y-3">
+      @for (task of tasks(); track task.id) {
+        <li
+          class="flex flex-col gap-3 rounded-md border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div class="space-y-2">
+            <p class="font-medium text-slate-900">{{ task.title }}</p>
+            <span
+              data-testid="status-label"
+              aria-live="polite"
+              [class.bg-slate-200]="task.status === 'todo'"
+              [class.text-slate-700]="task.status === 'todo'"
+              [class.bg-amber-100]="task.status === 'doing'"
+              [class.text-amber-900]="task.status === 'doing'"
+              [class.bg-emerald-100]="task.status === 'done'"
+              [class.text-emerald-900]="task.status === 'done'"
+              class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold"
+            >
+              @switch (task.status) {
+                @case ('todo') {
+                  Todo
+                }
+                @case ('doing') {
+                  In progress
+                }
+                @case ('done') {
+                  Done
+                }
+              }
+            </span>
+          </div>
+          <button
+            type="button"
+            [attr.aria-label]="'Advance task: ' + task.title"
+            (click)="advance(task.id)"
+            class="inline-flex items-center justify-center rounded-md bg-sky-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+          >
+            Advance
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+</section>

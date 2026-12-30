@@ -119,4 +119,4 @@ Related course docs:
 - [Conventions](../../../../../docs/CONVENTIONS.md)
 - [Lesson catalog](../../lesson-catalog.ts)
 
-**Next lesson:** Lesson 02 — Template Control Flow (`02-template-control-flow`): `@if`, `@for` with `track`, `@switch`, and class/style bindings. It is planned in the [roadmap](../../../../../docs/ROADMAP.md).
+**Next lesson:** [Lesson 02: Template Control Flow](../02-template-control-flow/README.md) covers `@if`, `@for` with `track`, `@switch`, and class/style bindings, and is delivered at `/lessons/02-template-control-flow`.

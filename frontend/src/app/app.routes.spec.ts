@@ -34,4 +34,14 @@ describe('routes', () => {
       harness.routeNativeElement?.querySelector('[data-testid="count"]')?.textContent?.trim(),
     ).toBe('0');
   });
+
+  it('renders Lesson 02 at /lessons/02-template-control-flow', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/lessons/02-template-control-flow');
+    expect(harness.routeNativeElement?.textContent).toContain('Template Control Flow');
+    expect(harness.routeNativeElement?.textContent).toContain('Try @if, @for, and @switch');
+    expect(
+      harness.routeNativeElement?.querySelector('[data-testid="progress"]')?.textContent,
+    ).toContain('33%');
+  });
 });
