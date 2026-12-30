@@ -36,9 +36,13 @@ function collectSkillFiles(root) {
 
 function sourceParts(filePath) {
   const source = fs.readFileSync(filePath, 'utf8');
-  const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---[^\S\r\n]*\r?\n?([\s\S]*)$/);
-  if (!match) throw new Error(`Missing frontmatter: ${filePath}`);
-  return { meta: Bun.YAML.parse(match[1]), body: match[2] };
+  const lines = source.split('\n');
+  const close = lines.indexOf('---', 1);
+  if (lines[0] !== '---' || close === -1) throw new Error(`Missing frontmatter: ${filePath}`);
+  return {
+    meta: Bun.YAML.parse(lines.slice(1, close).join('\n')),
+    body: lines.slice(close + 1).join('\n'),
+  };
 }
 
 test('registers every Matt Pocock and pstack skill with upstream visibility preserved', async () => {
