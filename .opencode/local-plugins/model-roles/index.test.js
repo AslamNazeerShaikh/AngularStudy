@@ -98,7 +98,7 @@ test('assigns allowed models to built-in agents without overwriting their other 
   expect(editor.agents.get('build').permissions).toEqual([
     { action: 'shell', resource: '*', effect: 'allow' },
   ]);
-  expect(editor.agents.get('plan').model).toEqual(model('glm-5.3', 'max'));
+  expect(editor.agents.get('plan').model).toEqual(model('deepseek-v4.1-flash', 'max'));
   expect(editor.agents.get('explore').model).toEqual(model('hy4-flash', 'high'));
   expect(editor.agents.get('explore').mode).toBe('subagent');
   expect(editor.agents.get('general').model).toEqual(model('deepseek-v4.1-flash', 'max'));
@@ -198,14 +198,14 @@ test('pins managed agents to their role model during model resolution', async ()
 
   const workerEvent = {
     agent: 'worker',
-    model: { providerID: 'forbidden', id: 'unlisted-model', variant: 'max' },
+    model: { providerID: 'opencode-go', id: 'hy4-flash', variant: 'high' },
   };
   await resolve(workerEvent);
   expect(workerEvent.model).toEqual(model('muse-ember-1.1', 'max'));
 
   const buildEvent = {
     agent: 'build',
-    model: { providerID: 'opencode-go', id: 'glm-5.3', variant: 'max' },
+    model: { providerID: 'opencode-go', id: 'hy4-flash', variant: 'high' },
   };
   await resolve(buildEvent);
   expect(buildEvent.model).toEqual(model('deepseek-v4.1-flash', 'max'));
@@ -216,6 +216,28 @@ test('pins managed agents to their role model during model resolution', async ()
   };
   await resolve(otherAgent);
   expect(otherAgent.model).toEqual({ providerID: 'opencode-go', id: 'hy4-flash', variant: 'high' });
+
+  const inheritedAgent = {
+    agent: 'toString',
+    model: { providerID: 'opencode-go', id: 'hy4-flash', variant: 'high' },
+  };
+  await resolve(inheritedAgent);
+  expect(inheritedAgent.model).toEqual({
+    providerID: 'opencode-go',
+    id: 'hy4-flash',
+    variant: 'high',
+  });
+});
+
+test('rejects cross-provider model resolution for managed agents', async () => {
+  const { hooks } = await runSetup();
+  const resolve = hooks.get('experimental.model.resolve');
+  const workerEvent = {
+    agent: 'worker',
+    model: { providerID: 'forbidden', id: 'unlisted-model', variant: 'max' },
+  };
+
+  expect(() => resolve(workerEvent)).toThrow(/restricted to opencode-go/);
 });
 
 test('policy text stays in sync with every configured agent model', async () => {
@@ -245,7 +267,7 @@ test('names every agent with action, model, and effort', async () => {
   const expected = {
     build: 'Build · opencode-go/deepseek-v4.1-flash#max',
     general: 'General · opencode-go/deepseek-v4.1-flash#max',
-    plan: 'Plan · opencode-go/glm-5.3#max',
+    plan: 'Plan · opencode-go/deepseek-v4.1-flash#max',
     explore: 'Explore · opencode-go/hy4-flash#high',
     compaction: 'Compaction · opencode-go/hy4-flash#high',
     researcher: 'Research · opencode-go/subq-savant-1.5#max',
@@ -298,6 +320,13 @@ test('labels subagent descriptions and strips model overrides without touching o
   const readCall = { tool: 'read', input: { filePath: 'x', model: 'keep-me' } };
   await before(readCall);
   expect(readCall.input).toEqual({ filePath: 'x', model: 'keep-me' });
+
+  const inheritedAgent = {
+    tool: 'subagent',
+    input: { agent: 'constructor', prompt: 'x', description: 'keep', model: 'drop-me' },
+  };
+  await before(inheritedAgent);
+  expect(inheritedAgent.input).toEqual({ agent: 'constructor', prompt: 'x', description: 'keep' });
 });
 
 test('labels subagents without a description and does not double-prefix labels', async () => {

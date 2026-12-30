@@ -3,7 +3,6 @@ const model = (id, variant) => ({ providerID: PROVIDER, id, variant });
 
 const MODELS = {
   orchestrator: model('deepseek-v4.1-flash', 'max'),
-  plan: model('glm-5.3', 'max'),
   quick: model('hy4-flash', 'high'),
   research: model('subq-savant-1.5', 'max'),
   codegen: model('muse-ember-1.1', 'max'),
@@ -11,7 +10,7 @@ const MODELS = {
 
 const BUILTIN_ROLES = {
   build: { action: 'Build', model: MODELS.orchestrator, note: 'primary orchestration' },
-  plan: { action: 'Plan', model: MODELS.plan, note: 'planning and architecture' },
+  plan: { action: 'Plan', model: MODELS.orchestrator, note: 'planning and architecture' },
   explore: { action: 'Explore', model: MODELS.quick, note: 'read/search/swarm' },
   general: { action: 'General', model: MODELS.orchestrator, note: 'primary orchestration' },
   compaction: { action: 'Compaction', model: MODELS.quick, note: 'compaction' },
@@ -79,7 +78,11 @@ const CUSTOM_AGENTS = {
   },
 };
 
-const ALL_ROLES = { ...BUILTIN_ROLES, ...CUSTOM_AGENTS };
+const ALL_ROLES = Object.assign(Object.create(null), BUILTIN_ROLES, CUSTOM_AGENTS);
+
+function roleFor(id) {
+  return typeof id === 'string' && Object.hasOwn(ALL_ROLES, id) ? ALL_ROLES[id] : undefined;
+}
 
 function roleLabel(role) {
   const variant = role.model.variant ? `#${role.model.variant}` : '';
@@ -107,8 +110,13 @@ function addPolicy(event) {
 
 function pinRoleModel(event) {
   if (!event || !event.model) return;
-  const role = ALL_ROLES[event.agent];
+  const role = roleFor(event.agent);
   if (!role) return;
+  if (event.model.providerID !== PROVIDER) {
+    throw new Error(
+      `[model-roles] agent "${event.agent}" is restricted to ${PROVIDER}; selected ${event.model.providerID}/${event.model.id}`,
+    );
+  }
   event.model = { ...role.model };
 }
 
@@ -125,7 +133,7 @@ function normalizeSubagentInput(event) {
   }
 
   const agentId = event.tool === 'task' ? input.subagent_type : input.agent;
-  const role = ALL_ROLES[agentId];
+  const role = roleFor(agentId);
   if (role) {
     const prefix = `[${roleLabel(role)}]`;
     const description = typeof input.description === 'string' ? input.description.trim() : '';
