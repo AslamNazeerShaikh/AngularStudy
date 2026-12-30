@@ -5,7 +5,7 @@ This workspace loads four complementary OpenCode systems, all project-local unde
 - **Superpowers** (`obra/superpowers` v7.1.0) — local plugin; registers 15 process skills and injects the `using-superpowers` bootstrap into top-level sessions.
 - **Ponytail** (`DietrichGebert/ponytail` v5.4.0) — local plugin; registers 7 skills and 7 `/ponytail*` commands and injects the active ruleset (`full` by default).
 - **Matt Pocock skills** (`mattpocock/skills` @ `558baad`, MIT) — loaded by `.opencode/local-plugins/vendor-skills/index.js` as a local plugin; registers 39 skills (15 model-visible, 24 hidden; list below). No ruleset is injected.
-- **pstack** (`backnotprop/pstack` @ `dc8edf6`, MIT; mirror of `cursor/plugins/pstack`) — loaded by the same `vendor-skills` plugin; registers 60 skills (1 model-visible: `setup-pstack`; 59 hidden) plus the collision aliases `pstack-tdd` and `pstack-teach`. No ruleset is injected.
+- **pstack** (`backnotprop/pstack` @ `dc8edf6`, MIT; mirror of `cursor/plugins/pstack`) — loaded by the same `vendor-skills` plugin; registers 60 skills (1 model-visible: `setup-pstack`; 59 hidden), with the two colliding IDs registered as `pstack-tdd` and `pstack-teach`. No ruleset is injected.
 
 ## Vendored tooling — keep upstream intact
 

@@ -24,6 +24,49 @@ function unquote(value) {
   return trimmed;
 }
 
+function parseBlockScalar(lines, start, indicator) {
+  const folded = indicator.startsWith('>');
+  const explicitIndent = indicator.match(/[1-9]/);
+  const chomp = indicator.includes('-') ? 'strip' : indicator.includes('+') ? 'keep' : 'clip';
+  const raw = [];
+  let index = start;
+
+  while (index < lines.length) {
+    const line = lines[index];
+    if (line.trim() === '') {
+      raw.push('');
+      index++;
+      continue;
+    }
+    if (!/^\s/.test(line)) break;
+    raw.push(line);
+    index++;
+  }
+
+  const indents = raw.filter((line) => line.trim()).map((line) => line.match(/^\s*/)[0].length);
+  const indent = explicitIndent ? Number(explicitIndent[0]) : Math.min(...indents);
+  const content = raw.map((line) => (line.trim() === '' ? '' : line.slice(indent)));
+
+  let value = '';
+  if (folded) {
+    for (const line of content) {
+      if (line === '') {
+        value += '\n';
+      } else {
+        if (value && !value.endsWith('\n')) value += ' ';
+        value += line;
+      }
+    }
+  } else {
+    value = content.join('\n');
+  }
+
+  if (chomp === 'strip') value = value.replace(/\n+$/, '');
+  else if (chomp === 'clip') value = value.replace(/\n+$/, '') + '\n';
+
+  return { value, nextIndex: index };
+}
+
 function parseFrontmatter(frontmatter) {
   const fields = {};
   const lines = frontmatter.split(/\r?\n/);
@@ -34,21 +77,10 @@ function parseFrontmatter(frontmatter) {
 
     const key = match[1];
     let value = match[2].trim();
-    if (/^[>|][+-]?\d*$/.test(value)) {
-      const folded = value.startsWith('>');
-      const block = [];
-      let next = index + 1;
-      for (; next < lines.length; next++) {
-        if (lines[next].trim() === '') {
-          block.push('');
-          continue;
-        }
-        if (!/^\s/.test(lines[next])) break;
-        block.push(lines[next].trim());
-      }
-      while (block.length > 0 && block.at(-1) === '') block.pop();
-      value = folded ? block.filter(Boolean).join(' ') : block.join('\n').trim();
-      index = next - 1;
+    if (/^[>|](?:[1-9](?:[+-])?|[+-](?:[1-9])?)?$/.test(value)) {
+      const parsed = parseBlockScalar(lines, index + 1, value);
+      value = parsed.value;
+      index = parsed.nextIndex - 1;
     }
     fields[key] = value;
   }
