@@ -2,10 +2,8 @@
   "$schema": "https://opencode.ai/config.json",
   "plugins": [
     "./vendor/superpowers",
-    "./vendor/ponytail/.opencode/plugins"
-  ],
-  "skills": [
-    "./.opencode/vendor/mattpocock-skills/skills"
+    "./vendor/ponytail/.opencode/plugins",
+    "./local-plugins/mattpocock-skills"
   ],
   "experimental": {
     "todo": true
