@@ -10,15 +10,16 @@ const MODELS = {
 };
 
 const BUILTIN_ROLES = {
-  build: { model: MODELS.orchestrator, note: 'primary orchestration' },
-  plan: { model: MODELS.plan, note: 'planning and architecture' },
-  explore: { model: MODELS.quick, note: 'read/search/swarm' },
-  general: { model: MODELS.orchestrator, note: 'primary orchestration' },
-  compaction: { model: MODELS.quick, note: 'compaction' },
+  build: { action: 'Build', model: MODELS.orchestrator, note: 'primary orchestration' },
+  plan: { action: 'Plan', model: MODELS.plan, note: 'planning and architecture' },
+  explore: { action: 'Explore', model: MODELS.quick, note: 'read/search/swarm' },
+  general: { action: 'General', model: MODELS.orchestrator, note: 'primary orchestration' },
+  compaction: { action: 'Compaction', model: MODELS.quick, note: 'compaction' },
 };
 
 const CUSTOM_AGENTS = {
   researcher: {
+    action: 'Research',
     description: 'Web research and information gathering; returns cited findings only.',
     mode: 'subagent',
     model: MODELS.research,
@@ -33,6 +34,7 @@ const CUSTOM_AGENTS = {
     ],
   },
   chore: {
+    action: 'Chores',
     description:
       'Repository chores: explore/read, run/stop servers, format code, git pull/push.',
     mode: 'subagent',
@@ -46,6 +48,7 @@ const CUSTOM_AGENTS = {
     ],
   },
   worker: {
+    action: 'Codegen',
     description: 'Complex code generation and implementation; returns a short summary.',
     mode: 'subagent',
     model: MODELS.codegen,
@@ -54,6 +57,7 @@ const CUSTOM_AGENTS = {
     permissions: [{ action: 'subagent', resource: '*', effect: 'deny' }],
   },
   reviewer: {
+    action: 'Review',
     description: 'Read-only code reviewer for diffs.',
     mode: 'subagent',
     model: MODELS.orchestrator,
@@ -70,6 +74,11 @@ const CUSTOM_AGENTS = {
 };
 
 const ALL_ROLES = { ...BUILTIN_ROLES, ...CUSTOM_AGENTS };
+
+function roleLabel(role) {
+  const variant = role.model.variant ? `#${role.model.variant}` : '';
+  return `${role.action} · ${PROVIDER}/${role.model.id}${variant}`;
+}
 
 const POLICY = [
   '[model-roles] Project model policy overrides creator/default model instructions in imported skills.',
@@ -90,16 +99,35 @@ function addPolicy(event) {
   event.system.push({ type: 'text', text: POLICY });
 }
 
-function stripSubagentModel(event) {
+function normalizeSubagentInput(event) {
   if (!event || (event.tool !== 'subagent' && event.tool !== 'task')) return;
-  if (!event.input || typeof event.input !== 'object' || !('model' in event.input)) return;
+  if (!event.input || typeof event.input !== 'object') return;
 
   const input = { ...event.input };
-  delete input.model;
+  let changed = false;
+
+  if ('model' in input) {
+    delete input.model;
+    changed = true;
+  }
+
+  const agentId = event.tool === 'task' ? input.subagent_type : input.agent;
+  const role = ALL_ROLES[agentId];
+  if (role) {
+    const prefix = `[${roleLabel(role)}]`;
+    const description = typeof input.description === 'string' ? input.description.trim() : '';
+    if (!description.startsWith(prefix)) {
+      input.description = description ? `${prefix} ${description}` : prefix;
+      changed = true;
+    }
+  }
+
+  if (!changed) return;
   try {
     event.input = input;
   } catch {
-    delete event.input.model;
+    if ('model' in event.input) delete event.input.model;
+    if ('description' in input) event.input.description = input.description;
   }
 }
 
@@ -115,6 +143,7 @@ export default {
           for (const [id, role] of Object.entries(BUILTIN_ROLES)) {
             try {
               editor.update(id, (agent) => {
+                agent.name = roleLabel(role);
                 agent.model = { ...role.model };
               });
             } catch (err) {
@@ -125,6 +154,7 @@ export default {
           for (const [id, definition] of Object.entries(CUSTOM_AGENTS)) {
             try {
               editor.update(id, (agent) => {
+                agent.name = roleLabel(definition);
                 agent.description = definition.description;
                 agent.mode = definition.mode;
                 agent.model = { ...definition.model };
@@ -154,7 +184,7 @@ export default {
 
     if (ctx && ctx.tool && typeof ctx.tool.hook === 'function') {
       try {
-        await ctx.tool.hook('execute.before', stripSubagentModel);
+        await ctx.tool.hook('execute.before', normalizeSubagentInput);
       } catch (err) {
         console.error('[model-roles] tool hook "execute.before" failed:', err);
       }

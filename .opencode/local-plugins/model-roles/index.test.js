@@ -183,28 +183,91 @@ test('policy text stays in sync with every configured agent model', async () => 
   }
 });
 
-test('strips model overrides from subagent tool calls and leaves other tools alone', async () => {
+test('names every agent with action, model, and effort', async () => {
+  const { editor } = await runSetup();
+  const expected = {
+    build: 'Build · opencode-go/deepseek-v4.1-flash#max',
+    general: 'General · opencode-go/deepseek-v4.1-flash#max',
+    plan: 'Plan · opencode-go/glm-5.3#max',
+    explore: 'Explore · opencode-go/hy4-flash#high',
+    compaction: 'Compaction · opencode-go/hy4-flash#high',
+    researcher: 'Research · opencode-go/subq-savant-1.5#max',
+    chore: 'Chores · opencode-go/hy4-flash#high',
+    worker: 'Codegen · opencode-go/muse-ember-1.1#max',
+    reviewer: 'Review · opencode-go/deepseek-v4.1-flash#max',
+  };
+  for (const [id, name] of Object.entries(expected)) {
+    expect(editor.agents.get(id).name).toBe(name);
+  }
+});
+
+test('labels subagent descriptions and strips model overrides without touching other tools', async () => {
   const { toolHooks } = await runSetup();
   expect([...toolHooks.keys()]).toEqual(['execute.before']);
   const before = toolHooks.get('execute.before');
 
   const subagentCall = {
     tool: 'subagent',
-    input: { agent: 'worker', prompt: 'implement this', model: 'anthropic/claude-opus-5-5#max' },
+    input: {
+      agent: 'worker',
+      prompt: 'implement this',
+      description: 'implement auth',
+      model: 'anthropic/claude-opus-5-5#max',
+    },
   };
   await before(subagentCall);
-  expect(subagentCall.input).toEqual({ agent: 'worker', prompt: 'implement this' });
+  expect(subagentCall.input).toEqual({
+    agent: 'worker',
+    prompt: 'implement this',
+    description: '[Codegen · opencode-go/muse-ember-1.1#max] implement auth',
+  });
 
   const taskCall = {
     tool: 'task',
-    input: { subagent_type: 'general', prompt: 'review', model: 'opencode-go/kimi-k3.2-flash#max' },
+    input: {
+      subagent_type: 'general',
+      prompt: 'review',
+      description: 'review code',
+      model: 'opencode-go/kimi-k3.2-flash#max',
+    },
   };
   await before(taskCall);
-  expect(taskCall.input).toEqual({ subagent_type: 'general', prompt: 'review' });
+  expect(taskCall.input).toEqual({
+    subagent_type: 'general',
+    prompt: 'review',
+    description: '[General · opencode-go/deepseek-v4.1-flash#max] review code',
+  });
 
   const readCall = { tool: 'read', input: { filePath: 'x', model: 'keep-me' } };
   await before(readCall);
   expect(readCall.input).toEqual({ filePath: 'x', model: 'keep-me' });
+});
+
+test('labels subagents without a description and does not double-prefix labels', async () => {
+  const { toolHooks } = await runSetup();
+  const before = toolHooks.get('execute.before');
+
+  const missingDescription = {
+    tool: 'subagent',
+    input: { agent: 'researcher', prompt: 'gather sources' },
+  };
+  await before(missingDescription);
+  expect(missingDescription.input.description).toBe(
+    '[Research · opencode-go/subq-savant-1.5#max]',
+  );
+
+  const alreadyLabeled = {
+    tool: 'subagent',
+    input: {
+      agent: 'reviewer',
+      prompt: 'review diff',
+      description: '[Review · opencode-go/deepseek-v4.1-flash#max] diff check',
+    },
+  };
+  await before(alreadyLabeled);
+  expect(alreadyLabeled.input.description).toBe(
+    '[Review · opencode-go/deepseek-v4.1-flash#max] diff check',
+  );
 });
 
 test('keeps registering remaining agents and policy hooks when one registration fails', async () => {
