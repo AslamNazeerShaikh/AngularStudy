@@ -4,6 +4,9 @@
     "./vendor/superpowers",
     "./vendor/ponytail/.opencode/plugins"
   ],
+  "skills": [
+    "./.opencode/vendor/mattpocock-skills/skills"
+  ],
   "experimental": {
     "todo": true
   }

@@ -8,19 +8,22 @@ Project-level OpenCode V2 configuration, vendored so it is self-contained and pi
 AngularStudy/
 ├── AGENTS.md                         # skill/command routing rules (loaded by OpenCode)
 └── .opencode/                        # OpenCode project config directory (auto-discovered)
-    ├── opencode.json                 # loads the two plugins + enables todowrite
+    ├── opencode.json                 # loads the two plugins, Matt Pocock skills path, enables todowrite
     ├── README.md                     # this file
     └── vendor/
         ├── superpowers/              # obra/superpowers v7.1.0
         │   ├── index.js              # local plugin directory entrypoint
         │   ├── .opencode/plugins/superpowers.js
         │   └── skills/               # 15 skills, registered via ctx.skill.transform
-        └── ponytail/                 # DietrichGebert/ponytail v5.4.0
-            ├── .opencode/plugins/    # local plugin dir: index.js -> ponytail.mjs
-            ├── .opencode/command/    # 7 slash commands
-            ├── hooks/                # upstream hooks dir; OpenCode uses only ponytail-instructions.js + ponytail-config.js
-            ├── skills/               # 7 skills
-            └── AGENTS.upstream.md    # upstream compact ruleset reference (renamed from AGENTS.md)
+        ├── ponytail/                 # DietrichGebert/ponytail v5.4.0
+        │   ├── .opencode/plugins/    # local plugin dir: index.js -> ponytail.mjs
+        │   ├── .opencode/command/    # 7 slash commands
+        │   ├── hooks/                # upstream hooks dir; OpenCode uses only ponytail-instructions.js + ponytail-config.js
+        │   ├── skills/               # 7 skills
+        │   └── AGENTS.upstream.md    # upstream compact ruleset reference (renamed from AGENTS.md)
+        └── mattpocock-skills/        # mattpocock/skills main @ 558baad (unmodified upstream tree)
+            ├── skills/               # 39 skills (15 model-visible, 24 user-invoked); registered via config skills path
+            └── AGENTS.md, docs/, scripts/, .agents/  # upstream files kept intact
 ```
 
 ## Loaded plugins
@@ -34,6 +37,9 @@ AngularStudy/
     "./vendor/superpowers",
     "./vendor/ponytail/.opencode/plugins"
   ],
+  "skills": [
+    "./.opencode/vendor/mattpocock-skills/skills"
+  ],
   "experimental": {
     "todo": true
   }
@@ -42,7 +48,8 @@ AngularStudy/
 
 - **Superpowers** — configured as the repository directory containing `index.js`, per upstream [`docs/README.opencode.md`](https://github.com/obra/superpowers/blob/v7.1.0/docs/README.opencode.md) ("For a local V2 installation, configure the repository directory containing `index.js`"). It registers all 15 skills and injects the `using-superpowers` bootstrap on `context`, `compaction`, and `generate` for top-level sessions only (child/subagent sessions skip it by design).
 - **Ponytail** — configured as the checkout's `.opencode/plugins` directory, per upstream [`INSTALL.md`](https://github.com/DietrichGebert/ponytail/blob/v5.4.0/INSTALL.md) ("point it at the absolute path of the checkout's `.opencode/plugins` directory"). It registers the 7 `/ponytail*` commands and 7 skills, injects the ruleset on `context` and `compaction` requests while an active mode is on (silent when `off`), and persists the active level.
-- Relative plugin paths resolve from the config file (`.opencode/`), so both entries point into `.opencode/vendor/`.
+- **Matt Pocock skills** — not a plugin; registered through OpenCode's native `skills` config path. All 39 skills load from the vendored repo: 15 are model-visible, 24 set `disable-model-invocation: true` and are invoked explicitly with `@skill-id` (for example `@grill-me` or `@improve-codebase-architecture`). `@setup-matt-pocock-skills` is optional and writes project docs (`docs/agents/*`) plus an `## Agent skills` block in the root `AGENTS.md`, so run it only when you want that setup. The vendored tree is kept as an unmodified upstream checkout; if an agent reads files inside it, OpenCode may also load its upstream `AGENTS.md` as nested instructions.
+- Relative plugin paths resolve from the config file (`.opencode/`), so both plugin entries point into `.opencode/vendor/`. The `skills` path resolves from the repo root (the active OpenCode working directory), so it starts with `./.opencode/`.
 
 ## Pinned versions
 
@@ -50,11 +57,13 @@ AngularStudy/
 | --- | --- | --- |
 | `obra/superpowers` | `v7.1.0` | `522986dabe61efd8bee711a6ffe30df679cf6195` |
 | `DietrichGebert/ponytail` | `v5.4.0` | `4b36f09c2754e7663f93afe1ee8b79b684e59356` |
+| `mattpocock/skills` | `main` (latest tag `v1.3.2`) | `558baad362af1352fb24c7998d758ba15ed8d581` |
 
 Vendored files:
 
 - Superpowers: `index.js`, `package.json`, `LICENSE`, `.opencode/plugins/superpowers.js`, `skills/`.
 - Ponytail: `.opencode/plugins/`, `.opencode/command/`, `hooks/` (upstream hooks directory; OpenCode's plugin uses only `hooks/ponytail-instructions.js` and `hooks/ponytail-config.js`, the rest is for other harnesses), `skills/`, `package.json`, `LICENSE`, `README.md`, `AGENTS.upstream.md` (upstream compact ruleset reference; renamed from upstream `AGENTS.md` so OpenCode's nested `AGENTS.md` discovery cannot inject it regardless of mode).
+- Matt Pocock skills: the full upstream working tree at commit `558baad` (39 skills under `skills/`, plus `docs/`, `scripts/`, `.agents/`, plugin manifests, and LICENSE/MIT), kept intact and unmodified including its `AGENTS.md`.
 
 ## Verify loaded config
 
@@ -73,12 +82,12 @@ curl -s -u "opencode:$PW" http://127.0.0.1:4099/api/command
 kill "$VERIFY_PID"; rm -f .opencode/.verify.log
 ```
 
-Expected: plugins `superpowers` and `ponytail` active; 25 skills (22 configured + 3 OpenCode built-ins); 11 commands (7 Ponytail + 4 built-ins: `automation`, `goal`, `init`, `review`). Configured Ponytail commands: `ponytail`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-review`, `ponytail-task-to-pr`.
+Expected: plugins `superpowers` and `ponytail` active; 64 skills (22 plugin-registered + 39 Matt Pocock + 3 OpenCode built-ins); 11 commands (7 Ponytail + 4 built-ins: `automation`, `goal`, `init`, `review`). Configured Ponytail commands: `ponytail`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-review`, `ponytail-task-to-pr`.
 
 ## Updating
 
-1. Clone the new tag of the upstream repo into a temporary directory.
-2. Replace the matching vendored files under `.opencode/vendor/`.
+1. Clone the new tag (or commit for Matt Pocock skills) of the upstream repo into a temporary directory.
+2. Replace the matching vendored files under `.opencode/vendor/` (keep Ponytail's `AGENTS.upstream.md` rename; replace Matt Pocock's `.opencode/vendor/mattpocock-skills/` with an unmodified upstream tree).
 3. Update the version/commit table above.
 4. Re-run the verification commands.
 
