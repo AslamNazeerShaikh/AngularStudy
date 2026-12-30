@@ -125,6 +125,8 @@ All 39 live under `.opencode/vendor/mattpocock-skills/skills/` and register as n
 | `writing-fragments` | Mine raw writing fragments without imposing structure yet. |
 | `writing-shape` | Shape raw writing material into an article, paragraph by paragraph. |
 
+Upstream caveat: `research` spawns a background child agent without restricting agent type, so a child can recurse into another research run; tell the child not to spawn another subagent and stop duplicate research tasks (upstream issue #530).
+
 In-progress (beta, unpromoted upstream) skills: model-invoked `perfect-docs`; user-invoked `claude-handoff`, `ea`, `loop-me`, `setup-ts-deep-modules`, `software-factory`, `writing-beats`, `writing-fragments`, `writing-shape`; prefer promoted skills unless the user asks for these.
 
 ### Commands (slash commands)

@@ -48,7 +48,7 @@ AngularStudy/
 
 - **Superpowers** — configured as the repository directory containing `index.js`, per upstream [`docs/README.opencode.md`](https://github.com/obra/superpowers/blob/v7.1.0/docs/README.opencode.md) ("For a local V2 installation, configure the repository directory containing `index.js`"). It registers all 15 skills and injects the `using-superpowers` bootstrap on `context`, `compaction`, and `generate` for top-level sessions only (child/subagent sessions skip it by design).
 - **Ponytail** — configured as the checkout's `.opencode/plugins` directory, per upstream [`INSTALL.md`](https://github.com/DietrichGebert/ponytail/blob/v5.4.0/INSTALL.md) ("point it at the absolute path of the checkout's `.opencode/plugins` directory"). It registers the 7 `/ponytail*` commands and 7 skills, injects the ruleset on `context` and `compaction` requests while an active mode is on (silent when `off`), and persists the active level.
-- **Matt Pocock skills** — not a plugin; registered through OpenCode's native `skills` config path. All 39 skills load from the vendored repo: 15 are model-visible, 24 set `disable-model-invocation: true`, which hides them from the model skill list and leaves explicit `@skill-id` invocation intended; OpenCode does not block an explicit ID load. Where upstream skill bodies mention `/skill-name`, use `@skill-name` in OpenCode. `@setup-matt-pocock-skills` is optional and writes project docs (`docs/agents/*`) plus an `## Agent skills` block in the root `AGENTS.md`, so run it only when you want that setup. The vendored tree matches upstream except `AGENTS.md` is renamed to `AGENTS.upstream.md` (same as Ponytail) so OpenCode's nested instruction discovery cannot inject it and waste tokens when an agent reads files inside the vendor folder. Do not run upstream helper scripts such as `scripts/link-skills.sh`; they write to `~/.claude/skills` and `~/.agents/skills` outside this workspace.
+- **Matt Pocock skills** — not a plugin; registered through OpenCode's native `skills` config path. All 39 skills load from the vendored repo: 15 are model-visible, 24 set `disable-model-invocation: true`, which hides them from the model skill list and leaves explicit `@skill-id` invocation intended; OpenCode does not block an explicit ID load. Where upstream skill bodies mention `/skill-name`, use `@skill-name` in OpenCode. `@setup-matt-pocock-skills` is optional and writes project docs (`docs/agents/*`) plus an `## Agent skills` block in the root `AGENTS.md`; it may also create tracker labels or add a git remote, so run it only when you want that setup. The vendored tree matches upstream except `AGENTS.md` is renamed to `AGENTS.upstream.md` (same as Ponytail) so OpenCode's nested instruction discovery cannot inject it and waste tokens when an agent reads files inside the vendor folder. Do not run upstream helper scripts such as `scripts/link-skills.sh`; they write to `~/.claude/skills` and `~/.agents/skills` outside this workspace.
 - Relative plugin paths resolve from the config file (`.opencode/`), so both plugin entries point into `.opencode/vendor/`. The `skills` path resolves from the active OpenCode working directory, not the config file, so start OpenCode from the repository root; launching from a subdirectory leaves the Matt skills undiscovered.
 
 ## Pinned versions
@@ -57,7 +57,7 @@ AngularStudy/
 | --- | --- | --- |
 | `obra/superpowers` | `v7.1.0` | `522986dabe61efd8bee711a6ffe30df679cf6195` |
 | `DietrichGebert/ponytail` | `v5.4.0` | `4b36f09c2754e7663f93afe1ee8b79b684e59356` |
-| `mattpocock/skills` | `main` (latest tag `v1.3.2`) | `558baad362af1352fb24c7998d758ba15ed8d581` |
+| `mattpocock/skills` | `main` (78 commits after tag `v1.3.2`) | `558baad362af1352fb24c7998d758ba15ed8d581` |
 
 Vendored files:
 
@@ -82,7 +82,7 @@ curl -s -u "opencode:$PW" http://127.0.0.1:4099/api/command
 kill "$VERIFY_PID"; rm -f .opencode/.verify.log
 ```
 
-Expected: plugins `superpowers` and `ponytail` active; 64 skills (22 plugin-registered + 39 Matt Pocock + 3 OpenCode built-ins); 11 commands (7 Ponytail + 4 built-ins: `automation`, `goal`, `init`, `review`). Configured Ponytail commands: `ponytail`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-review`, `ponytail-task-to-pr`.
+Expected (verified with OpenCode v2.7.0): plugins `superpowers` and `ponytail` active; 64 skills (22 plugin-registered + 39 Matt Pocock + 3 OpenCode built-ins); 11 commands (7 Ponytail + 4 built-ins: `automation`, `goal`, `init`, `review`). Configured Ponytail commands: `ponytail`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-review`, `ponytail-task-to-pr`.
 
 ## Updating
 
