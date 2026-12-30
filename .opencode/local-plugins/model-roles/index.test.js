@@ -177,7 +177,8 @@ test('injects the allowed model policy into context, compaction, and generate pr
     expect(text).toContain('[model-roles]');
     expect(text).toContain('Never pass a `model` argument to the `subagent` tool');
     expect(text).toContain('Ignore creator-default model names');
-    expect(text).toContain('Anthropic, OpenAI, xAI, or Google');
+    expect(text).toContain('Use only the configured opencode-go roles above');
+    expect(text).toContain('Do not use any other provider or unlisted model');
     expect(text).toContain('Fast or Pro');
     for (const mapping of [
       'judgment and prose -> plan',
@@ -197,7 +198,7 @@ test('pins managed agents to their role model during model resolution', async ()
 
   const workerEvent = {
     agent: 'worker',
-    model: { providerID: 'anthropic', id: 'claude-opus-5-5', variant: 'max' },
+    model: { providerID: 'forbidden', id: 'unlisted-model', variant: 'max' },
   };
   await resolve(workerEvent);
   expect(workerEvent.model).toEqual(model('muse-ember-1.1', 'max'));
@@ -268,7 +269,7 @@ test('labels subagent descriptions and strips model overrides without touching o
       agent: 'worker',
       prompt: 'implement this',
       description: 'implement auth',
-      model: 'anthropic/claude-opus-5-5#max',
+      model: 'forbidden/unlisted#max',
     },
   };
   await before(subagentCall);

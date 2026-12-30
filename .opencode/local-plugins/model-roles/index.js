@@ -96,8 +96,8 @@ const POLICY = [
   'Rules:',
   '- Only these opencode-go models are allowed in these agents. Do not use any other model.',
   '- Never pass a `model` argument to the `subagent` tool; use the configured agent ID for the role.',
-  '- Ignore creator-default model names in imported skills (such as claude-*, gemini-*, gpt-*, grok-*); map pstack roles to our agents: feature/refactoring/bug-fix/perf-issue/hillclimb -> worker; swarm workers -> worker; arena runners -> worker; planning/architecture -> plan; judgment and prose -> plan; web research -> researcher; review/judge/interrogation -> reviewer; arena cross-judge pool -> reviewer; interrogate reviewers -> reviewer; exploration/chores/shell/format/git -> chore.',
-  '- Do not use Anthropic, OpenAI, xAI, or Google models, and do not use Fast or Pro models.',
+  '- Ignore creator-default model names in imported skills. Use only the configured opencode-go roles above. Map pstack roles to our agents: feature/refactoring/bug-fix/perf-issue/hillclimb -> worker; swarm workers -> worker; arena runners -> worker; planning/architecture -> plan; judgment and prose -> plan; web research -> researcher; review/judge/interrogation -> reviewer; arena cross-judge pool -> reviewer; interrogate reviewers -> reviewer; exploration/chores/shell/format/git -> chore.',
+  '- Do not use any other provider or unlisted model, and do not use Fast or Pro models.',
 ].join('\n');
 
 function addPolicy(event) {
