@@ -31,6 +31,7 @@ const CUSTOM_AGENTS = {
       { action: 'edit', resource: '*', effect: 'deny' },
       { action: 'shell', resource: '*', effect: 'deny' },
       { action: 'subagent', resource: '*', effect: 'deny' },
+      { action: 'opencode_api', resource: '*', effect: 'deny' },
     ],
   },
   chore: {
@@ -41,6 +42,8 @@ const CUSTOM_AGENTS = {
     model: MODELS.quick,
     note: 'server/process, formatting, git, and other chores',
     steps: 12,
+    system:
+      'Handle only the requested repository chore. Do not spawn subagents. Report failed or unsafe commands instead of retrying blindly.',
     permissions: [
       { action: 'edit', resource: '*', effect: 'allow' },
       { action: 'shell', resource: '*', effect: 'allow' },
@@ -54,6 +57,8 @@ const CUSTOM_AGENTS = {
     model: MODELS.codegen,
     note: 'complex code generation',
     steps: 16,
+    system:
+      'Implement the requested code changes within the supplied scope. Run relevant tests when available. Return a concise summary of changes and verification.',
     permissions: [{ action: 'subagent', resource: '*', effect: 'deny' }],
   },
   reviewer: {
@@ -69,6 +74,7 @@ const CUSTOM_AGENTS = {
       { action: 'edit', resource: '*', effect: 'deny' },
       { action: 'shell', resource: '*', effect: 'deny' },
       { action: 'subagent', resource: '*', effect: 'deny' },
+      { action: 'opencode_api', resource: '*', effect: 'deny' },
     ],
   },
 };
@@ -90,13 +96,20 @@ const POLICY = [
   'Rules:',
   '- Only these opencode-go models are allowed in these agents. Do not use any other model.',
   '- Never pass a `model` argument to the `subagent` tool; use the configured agent ID for the role.',
-  '- Ignore creator-default model names in imported skills (such as claude-*, gemini-*, gpt-*, grok-*); map pstack roles to our agents: code writing, bug-fix, refactoring, perf, hillclimb -> worker; planning/architecture -> plan; web research -> researcher; review/judge/interrogation -> reviewer; exploration/chores/shell/format/git -> chore.',
+  '- Ignore creator-default model names in imported skills (such as claude-*, gemini-*, gpt-*, grok-*); map pstack roles to our agents: feature/refactoring/bug-fix/perf-issue/hillclimb -> worker; swarm workers -> worker; arena runners -> worker; planning/architecture -> plan; judgment and prose -> plan; web research -> researcher; review/judge/interrogation -> reviewer; arena cross-judge pool -> reviewer; interrogate reviewers -> reviewer; exploration/chores/shell/format/git -> chore.',
   '- Do not use Anthropic, OpenAI, xAI, or Google models, and do not use Fast or Pro models.',
 ].join('\n');
 
 function addPolicy(event) {
   if (!event || !Array.isArray(event.system)) return;
   event.system.push({ type: 'text', text: POLICY });
+}
+
+function pinRoleModel(event) {
+  if (!event || !event.model) return;
+  const role = ALL_ROLES[event.agent];
+  if (!role) return;
+  event.model = { ...role.model };
 }
 
 function normalizeSubagentInput(event) {
@@ -131,7 +144,12 @@ function normalizeSubagentInput(event) {
   }
 }
 
-const HOOK_NAMES = ['context', 'compaction', 'generate'];
+const SESSION_HOOKS = {
+  context: addPolicy,
+  compaction: addPolicy,
+  generate: addPolicy,
+  'experimental.model.resolve': pinRoleModel,
+};
 
 export default {
   id: 'model-roles',
@@ -159,7 +177,9 @@ export default {
                 agent.mode = definition.mode;
                 agent.model = { ...definition.model };
                 agent.steps = definition.steps;
-                agent.permissions = definition.permissions.map((rule) => ({ ...rule }));
+                agent.permissions.push(
+                  ...definition.permissions.map((rule) => ({ ...rule })),
+                );
                 if (definition.system) agent.system = definition.system;
               });
             } catch (err) {
@@ -173,9 +193,9 @@ export default {
     }
 
     if (ctx && ctx.session && typeof ctx.session.hook === 'function') {
-      for (const hookName of HOOK_NAMES) {
+      for (const [hookName, handler] of Object.entries(SESSION_HOOKS)) {
         try {
-          await ctx.session.hook(hookName, addPolicy);
+          await ctx.session.hook(hookName, handler);
         } catch (err) {
           console.error(`[model-roles] session hook "${hookName}" failed:`, err);
         }

@@ -1,6 +1,13 @@
 import { expect, test } from 'bun:test';
 import plugin from './index.js';
 
+const DEFAULT_RULES = [
+  { action: '*', resource: '*', effect: 'allow' },
+  { action: 'read', resource: '*.env', effect: 'ask' },
+  { action: 'read', resource: '*.env.*', effect: 'ask' },
+  { action: 'read', resource: '*.env.example', effect: 'allow' },
+];
+
 function makeAgent(id, overrides = {}) {
   return {
     id,
@@ -9,7 +16,7 @@ function makeAgent(id, overrides = {}) {
     description: `${id} built-in`,
     mode: 'primary',
     hidden: false,
-    permissions: [],
+    permissions: structuredClone(DEFAULT_RULES),
     ...overrides,
   };
 }
@@ -107,17 +114,22 @@ test('registers custom research, chore, codegen, and review agents with allowed 
   expect(researcher.mode).toBe('subagent');
   expect(researcher.steps).toBe(16);
   expect(researcher.description).toContain('research');
+  expect(researcher.system).toContain('Do not edit files');
   expect(researcher.permissions).toEqual([
+    ...DEFAULT_RULES,
     { action: 'edit', resource: '*', effect: 'deny' },
     { action: 'shell', resource: '*', effect: 'deny' },
     { action: 'subagent', resource: '*', effect: 'deny' },
+    { action: 'opencode_api', resource: '*', effect: 'deny' },
   ]);
 
   const chore = editor.agents.get('chore');
   expect(chore.model).toEqual(model('hy4-flash', 'high'));
   expect(chore.mode).toBe('subagent');
   expect(chore.steps).toBe(12);
+  expect(chore.system).toContain('Do not spawn subagents');
   expect(chore.permissions).toEqual([
+    ...DEFAULT_RULES,
     { action: 'edit', resource: '*', effect: 'allow' },
     { action: 'shell', resource: '*', effect: 'allow' },
     { action: 'subagent', resource: '*', effect: 'deny' },
@@ -127,7 +139,9 @@ test('registers custom research, chore, codegen, and review agents with allowed 
   expect(worker.model).toEqual(model('muse-ember-1.1', 'max'));
   expect(worker.mode).toBe('subagent');
   expect(worker.steps).toBe(16);
+  expect(worker.system).toContain('Implement the requested code changes');
   expect(worker.permissions).toEqual([
+    ...DEFAULT_RULES,
     { action: 'subagent', resource: '*', effect: 'deny' },
   ]);
 
@@ -137,15 +151,22 @@ test('registers custom research, chore, codegen, and review agents with allowed 
   expect(reviewer.steps).toBe(8);
   expect(reviewer.system).toContain('Do not edit files');
   expect(reviewer.permissions).toEqual([
+    ...DEFAULT_RULES,
     { action: 'edit', resource: '*', effect: 'deny' },
     { action: 'shell', resource: '*', effect: 'deny' },
     { action: 'subagent', resource: '*', effect: 'deny' },
+    { action: 'opencode_api', resource: '*', effect: 'deny' },
   ]);
 });
 
 test('injects the allowed model policy into context, compaction, and generate prompts', async () => {
   const { hooks } = await runSetup();
-  expect([...hooks.keys()].sort()).toEqual(['compaction', 'context', 'generate']);
+  expect([...hooks.keys()].sort()).toEqual([
+    'compaction',
+    'context',
+    'experimental.model.resolve',
+    'generate',
+  ]);
 
   for (const hookName of ['context', 'compaction', 'generate']) {
     const event = { system: [] };
@@ -158,7 +179,42 @@ test('injects the allowed model policy into context, compaction, and generate pr
     expect(text).toContain('Ignore creator-default model names');
     expect(text).toContain('Anthropic, OpenAI, xAI, or Google');
     expect(text).toContain('Fast or Pro');
+    for (const mapping of [
+      'judgment and prose -> plan',
+      'arena runners -> worker',
+      'swarm workers -> worker',
+      'arena cross-judge pool -> reviewer',
+      'interrogate reviewers -> reviewer',
+    ]) {
+      expect(text).toContain(mapping);
+    }
   }
+});
+
+test('pins managed agents to their role model during model resolution', async () => {
+  const { hooks } = await runSetup();
+  const resolve = hooks.get('experimental.model.resolve');
+
+  const workerEvent = {
+    agent: 'worker',
+    model: { providerID: 'anthropic', id: 'claude-opus-5-5', variant: 'max' },
+  };
+  await resolve(workerEvent);
+  expect(workerEvent.model).toEqual(model('muse-ember-1.1', 'max'));
+
+  const buildEvent = {
+    agent: 'build',
+    model: { providerID: 'opencode-go', id: 'glm-5.3', variant: 'max' },
+  };
+  await resolve(buildEvent);
+  expect(buildEvent.model).toEqual(model('deepseek-v4.1-flash', 'max'));
+
+  const otherAgent = {
+    agent: 'title',
+    model: { providerID: 'opencode-go', id: 'hy4-flash', variant: 'high' },
+  };
+  await resolve(otherAgent);
+  expect(otherAgent.model).toEqual({ providerID: 'opencode-go', id: 'hy4-flash', variant: 'high' });
 });
 
 test('policy text stays in sync with every configured agent model', async () => {
@@ -281,7 +337,7 @@ test('keeps registering remaining agents and policy hooks when one registration 
   expect(editor.agents.get('build').model).toEqual(model('deepseek-v4.1-flash', 'max'));
   expect(editor.agents.get('plan')).toBeUndefined();
   expect(editor.agents.get('worker').model).toEqual(model('muse-ember-1.1', 'max'));
-  expect([...hooks.keys()].sort()).toEqual(['context', 'generate']);
+  expect([...hooks.keys()].sort()).toEqual(['context', 'experimental.model.resolve', 'generate']);
   expect(toolHooks.has('execute.before')).toBe(true);
 });
 
@@ -291,6 +347,11 @@ test('registers policy and tool hooks even if agent transform rejects', async ()
   );
 
   expect(editor.agents.size).toBe(0);
-  expect([...hooks.keys()].sort()).toEqual(['compaction', 'context', 'generate']);
+  expect([...hooks.keys()].sort()).toEqual([
+    'compaction',
+    'context',
+    'experimental.model.resolve',
+    'generate',
+  ]);
   expect(toolHooks.has('execute.before')).toBe(true);
 });
