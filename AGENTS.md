@@ -1,9 +1,16 @@
 # Agent Instructions — Skills & Commands
 
-This workspace is configured with two complementary OpenCode skill systems, vendored under `.opencode/vendor/` and loaded by `.opencode/opencode.json`:
+This workspace is configured with three complementary OpenCode skill systems, vendored under `.opencode/vendor/` and loaded by `.opencode/opencode.json`:
 
-- **Superpowers** (`obra/superpowers` v7.1.0) — software-development process skills (brainstorming → planning → TDD → debugging → review → verification → finishing). Its `using-superpowers` bootstrap is injected automatically into top-level sessions.
-- **Ponytail** (`DietrichGebert/ponytail` v5.4.0) — "lazy senior dev" minimal-change ruleset, `/ponytail*` commands, and matching skills. Its ruleset is injected on context and compaction requests while an active mode is on (silent when `off`) and its commands/skills are registered by the plugin.
+- **Superpowers** (`obra/superpowers` v7.1.0) — software-development process skills (brainstorming → planning → TDD → debugging → review → verification → finishing). Loaded as a local plugin; its `using-superpowers` bootstrap is injected automatically into top-level sessions.
+- **Ponytail** (`DietrichGebert/ponytail` v5.4.0) — "lazy senior dev" minimal-change ruleset, `/ponytail*` commands, and matching skills. Loaded as a local plugin; its ruleset is injected on context and compaction requests while an active mode is on (silent when `off`) and its commands/skills are registered by the plugin.
+- **Matt Pocock skills** (`mattpocock/skills` @ `558baad`, MIT) — 39 engineering/productivity skills registered through OpenCode's native `skills` config path (15 model-invoked, 24 user-invoked). No ruleset is injected; each skill loads only when its description matches or the user names it.
+
+## Vendored tooling — keep upstream intact
+
+- `.opencode/vendor/` holds unmodified upstream snapshots. Never edit files inside vendor directories; make project-specific changes in `.opencode/opencode.json`, `.opencode/README.md`, or this file.
+- Upstream docs/instructions inside vendor (for example `.opencode/vendor/mattpocock-skills/AGENTS.md`) describe how to maintain that upstream project, not this workspace. Ignore them for AngularStudy work and follow this root `AGENTS.md`.
+- Do not add duplicate skill copies outside vendor or wire global OpenCode config; keep skill/plugin setup project-local and pinned as documented in `.opencode/README.md`.
 
 ## Workspace boundaries — never make a mess in the system
 
@@ -19,14 +26,19 @@ Before acting on a request, check the tables below. When a skill applies, load i
 
 Do not force ceremony on trivial work: a one-line answer, typo fix, or tiny self-contained fix does not need a brainstorming document or an implementation plan. Superpowers explicitly allows small fixes to skip the design doc and plan — show the proposed edits and wait for approval. Ponytail's change discipline applies to coding work while Ponytail is active (the default).
 
-### Subagents — apply skills to every task and subtask
+**Precedence and overlap:** Superpowers provides the default end-to-end process; Ponytail provides change discipline on every coding task; Matt Pocock skills are additional workflows. When the user explicitly asks for a Matt skill or the task matches its trigger, use it. Do not run overlapping duplicates in one task unless the user asks: prefer Superpowers `brainstorming` over `grilling`/`grill-me` for the default design flow, Superpowers `test-driven-development` over Matt `tdd`, Superpowers `systematic-debugging` over Matt `diagnosing-bugs`, and Superpowers `requesting-code-review` + `ponytail-review` over Matt `code-review`. Matt's user-invoked skills (marked below) are hidden from the model list; use them only when the user explicitly names or references them. Model-invoked Matt skills may be selected automatically when they fit.
 
-Every subagent is responsible for applying this routing discipline to its own work, not just the main session:
+### Subagents — context, skills, and parallel work
 
-- Before acting, check the available skills and load every skill that applies to the assigned task **and to each distinct subtask or action** it performs, using the `skill` tool with the exact ID.
-- Use the most appropriate available skills for each task and subtask to get the best outcome at the lowest effort and highest accuracy. Do not load irrelevant skills, and do not skip an applicable one.
-- Skill choices do not carry over from the parent session: the parent should name relevant skill IDs in the dispatch, and the subagent must still load them itself.
-- All registered skills are available to subagents via the `skill` tool, but subagents do not receive the `using-superpowers` bootstrap (top-level sessions only; subagents skip it by design — do not load `using-superpowers` yourself).
+Every subagent starts with fresh context and is responsible for its own routing discipline. The parent owns the brief, validation, and integration.
+
+- **Pass enough context:** state the goal, why it matters/acceptance criteria, exact scope (files, routes, commands), decisions already made, relevant constraints and known failures, and what is out of scope. Point to workspace artifacts (plan/spec paths, file paths, git SHAs) instead of pasting the whole conversation.
+- **Name the skills:** skill choices do not carry over from the parent session. List the exact skill IDs the subagent must load (for example `ponytail-review`, `verification-before-completion`, `codebase-design`) and tell it to load any others its task needs; the subagent must still load them with the `skill` tool and may never claim a skill it did not load.
+- **Define the output:** say what to return (findings ranked by severity with `file:line`, changed files, commands run and their results, unresolved risks). For reviewers, require read-only behavior, no subagents of their own, and a clear verdict.
+- **Parallel work:** split into disjoint tasks/files with no shared mutable state; give each subagent its own scope and output contract; the parent integrates. For 2+ independent tasks use `dispatching-parallel-agents`; for plan tasks use `subagent-driven-development`. Do not have parallel agents edit overlapping files or run overlapping long-lived processes.
+- **Continue, don't respawn:** pass the returned `sessionID` when following up with the same subagent so it keeps its context; start a new subagent only for a genuinely new task.
+- **Handoffs and shared state:** record plans, decisions, and evidence in workspace files rather than only in chat; use `handoff` for a compact handoff document or `claude-handoff` to hand off to a fresh background agent. Keep artifacts inside the workspace and clean temporary ones up.
+- **All registered skills are available to subagents via the `skill` tool**, including user-invoked ones when the parent/user explicitly requests them by ID. Subagents do not receive the `using-superpowers` bootstrap (top-level sessions only; subagents skip it by design — do not load `using-superpowers` yourself).
 
 ### Superpowers skills (load with the `skill` tool)
 
@@ -60,6 +72,61 @@ Every subagent is responsible for applying this routing discipline to its own wo
 | `ponytail-help` | Quick reference for Ponytail levels, skills, and commands. |
 | `ponytail-task-to-pr` | **Only when the user explicitly calls `/ponytail-task-to-pr`** — user-invoked only (prompt-level guard, not host-enforced in OpenCode V2): task → worktree/branch/code/tests/PR → up to 10 review rounds on GitHub. Never start on your own. |
 
+### Matt Pocock skills (bare IDs, load with the `skill` tool)
+
+All 39 live under `.opencode/vendor/mattpocock-skills/skills/` and register as native OpenCode skills. Invocation is split by upstream frontmatter: model-invoked skills are listed automatically and may be loaded when they fit; user-invoked skills set `disable-model-invocation: true` and are hidden from the model list — use them only when the user explicitly asks for them (for example `@grill-me` or `@setup-matt-pocock-skills`). Flows that persist specs, tickets, labels, or ADRs (`to-spec`, `to-tickets`, `triage`, `wayfinder`, `implement`, `implement-spec`, `retro`) expect the project config created by `setup-matt-pocock-skills` in `docs/agents/*`; ask before running setup because it edits root `AGENTS.md` and writes `docs/agents/`.
+
+**Model-invoked (may be selected automatically):**
+
+| Skill ID | Use when |
+| --- | --- |
+| `code-review` | Review changes since a fixed point (commit, branch, tag, merge-base) on two axes: repo standards and the originating spec. |
+| `codebase-design` | Design deep modules: interface/seam vocabulary, testability, AI-navigability, deepening opportunities. |
+| `diagnosing-bugs` | Hard bug or performance regression needing a disciplined feedback-loop-first diagnosis. |
+| `domain-modeling` | Sharpen project terminology and record decisions in `GLOSSARY.md` and `docs/adr/`. |
+| `git-guardrails-claude-code` | Set up Claude Code hooks blocking dangerous git commands (push, reset --hard, clean, branch -D). |
+| `grilling` | Relentless design-tree interview to stress-test a plan, decision, or idea; primitive behind the grill flows. |
+| `migrate-to-shoehorn` | Replace `as` type assertions in tests with `@total-typescript/shoehorn` type-safe partials. |
+| `perfect-docs` | Plan, write, restructure, or audit a library documentation site and keep examples true to source. |
+| `pr` | Write a PR body with a minimal visual summary, before/after evidence, and merge-risk call. |
+| `prototype` | Throwaway prototype to answer a state/logic or UI design question. |
+| `research` | Research a question from high-trust primary sources and save a cited Markdown report in the repo. |
+| `scaffold-exercises` | Create exercise directory structures with sections, problems, solutions, and explainers. |
+| `tdd` | Test-driven development with a red-green-refactor loop for features, bugs, or integration tests. |
+| `wizard` | Generate an interactive bash wizard for human-only setup steps (credentials, dashboards, migrations). |
+| `writing-for-agents` | Create or edit agent-facing docs: skills, `AGENTS.md`/`CLAUDE.md`, reference docs. |
+
+**User-invoked only (hidden; require explicit user request):**
+
+| Skill ID | Use when |
+| --- | --- |
+| `ask-matt` | User asks which Matt skill or flow fits their situation. |
+| `grill-me` | User wants a relentless interview to sharpen a plan or design (delegates to `grilling`). |
+| `grill-with-docs` | Grilling session that also builds `GLOSSARY.md` and ADRs as decisions crystallize. |
+| `setup-matt-pocock-skills` | One-time repo setup for issue tracker, triage labels, and domain doc layout. |
+| `to-spec` | Turn the current conversation into a spec and publish it to the configured tracker. |
+| `to-tickets` | Break a plan, spec, or conversation into tracer-bullet tickets with blocking edges. |
+| `implement` | Implement a piece of work from a spec or ticket set. |
+| `implement-spec` | Implement a whole spec on one branch with concurrent implementer subagents. |
+| `improve-codebase-architecture` | Scan for deepening opportunities, produce an HTML report, then grill the chosen candidate. |
+| `triage` | Move issues and external PRs through triage roles and write agent-ready briefs. |
+| `wayfinder` | Plan work larger than one session as a shared map of decision tickets. |
+| `retro` | Retrospective on a coding session with environment/tooling improvements. |
+| `handoff` | Compact the current conversation into a handoff document for another agent. |
+| `claude-handoff` | Hand off the current conversation to a fresh background agent. |
+| `teach` | Teach the user a skill or concept over multiple sessions in this workspace. |
+| `to-questionnaire` | Turn a decision into a Markdown questionnaire for someone else to fill in. |
+| `wait-what` | Re-pitch the last message in plain English using project vocabulary when it didn't land. |
+| `ea` | Executive assistant that remembers context across tasks. |
+| `loop-me` | Interview the user to spec workflows they want to build in this workspace. |
+| `setup-ts-deep-modules` | Wire dependency-cruiser so TypeScript packages are deep modules behind entry points. |
+| `software-factory` | Design a software factory: its tasks and the services it plugs into. |
+| `writing-beats` | Assemble raw writing material into a journey of beats. |
+| `writing-fragments` | Mine raw writing fragments without imposing structure yet. |
+| `writing-shape` | Shape raw writing material into an article, paragraph by paragraph. |
+
+In-progress (beta, unpromoted upstream) skills: model-invoked `perfect-docs`; user-invoked `claude-handoff`, `ea`, `loop-me`, `setup-ts-deep-modules`, `software-factory`, `writing-beats`, `writing-fragments`, `writing-shape`; prefer promoted skills unless the user asks for these.
+
 ### Commands (slash commands)
 
 | Command | When / what it does |
@@ -72,7 +139,7 @@ Every subagent is responsible for applying this routing discipline to its own wo
 | `/ponytail-help` | Show the Ponytail quick reference. One-shot, read-only. |
 | `/ponytail-task-to-pr <task>` | Turn a task (ticket/issue/text/PR link) into a reviewed GitHub PR: worktree, branch, tests, PR, and review rounds. **Call only when the user explicitly asks for this command; never auto-invoke.** |
 
-## How the two systems combine
+## How the systems combine
 
 1. **Superpowers = process.** For non-trivial work: brainstorm intent (`brainstorming`) → write an implementation plan (`writing-plans`) → set up an isolated workspace (`using-git-worktrees`; it asks consent) → implement task-by-task (`subagent-driven-development` or `executing-plans`) with `test-driven-development` → review (`requesting-code-review`, plus the `ponytail-review` skill; users can run `/ponytail-review`) → verify with evidence (`verification-before-completion`) → integrate (`finishing-a-development-branch`). For any bug or test failure, start with `systematic-debugging`.
 2. **Ponytail = change discipline.** While implementing, take the first rung that fully works: does it need to exist → already in the codebase → standard library/platform → installed dependency → one line → minimum working code. No unrequested abstractions, wrappers, options, config, boilerplate, or dependencies. Deletion beats addition. Keep the codebase's existing structure and conventions.
@@ -80,7 +147,8 @@ Every subagent is responsible for applying this routing discipline to its own wo
 4. **Deliberate shortcuts** get one comment: `shortcut: <the limit>, <when to upgrade>`. `/ponytail-debt` harvests these later.
 5. **Reply discipline (Ponytail):** end coding-task replies with one or two lines stating what was skipped or not checked, and any risk the user should know.
 6. **Read-only Ponytail reports** (`/ponytail-review`, `/ponytail-audit`, `/ponytail-debt`, `/ponytail-gain`, `/ponytail-help`) never change code or the Ponytail mode. Offer fixes after reporting; apply them only when the user agrees or they are part of the agreed plan.
-7. **No redundant loading:** the `using-superpowers` bootstrap (top-level sessions only; subagents skip it by design) and the active Ponytail ruleset (when not `off`) are injected automatically; do not reload `using-superpowers` with the `skill` tool. Skill IDs are bare names (no `superpowers:` prefix).
+7. **No redundant loading:** the `using-superpowers` bootstrap (top-level sessions only; subagents skip it by design) and the active Ponytail ruleset (when not `off`) are injected automatically; do not reload `using-superpowers` with the `skill` tool. Skill IDs are bare names (no `superpowers:` prefix). Matt Pocock skills are never auto-injected; load only the relevant IDs when they fit.
+8. **Matt Pocock = optional workflow library.** No ruleset is injected. Follow the invocation and overlap rules above: user-invoked Matt skills only on explicit request, and do not duplicate a Superpowers/Ponytail step the task already covers.
 
 ## Commit messages
 
@@ -92,7 +160,7 @@ All commits MUST follow [Conventional Commits v1.0.0](https://www.conventionalco
 
 ## OpenCode V2 tool mapping
 
-- Load a skill → `skill` tool with the exact ID (for example `{"id": "brainstorming"}`).
+- Load a skill → `skill` tool with the exact ID (for example `{"id": "brainstorming"}`). User-invoked Matt skills are hidden from the automatic list; load one with the `skill` tool by its exact ID only when the user references it as `@skill-id` or by name.
 - Delegate a subagent → `subagent` tool with `agent: "general"` (or `"explore"` for read-only codebase searches); pass `sessionID` to continue the same child session.
 - Track multi-step work → `todowrite` (enabled via `experimental.todo: true`).
 - Read/write/edit/delete files → `read`, `write`, `edit`, `patch` (`patchText` when available; `patch` is model-dependent — when unavailable, use `write` for create/overwrite and `edit` for targeted changes); `shell` for commands and deletion.
