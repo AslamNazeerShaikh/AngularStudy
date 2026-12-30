@@ -225,7 +225,11 @@ test('pins managed agents to their role model during model resolution', async ()
     model: { providerID: 'opencode-go', id: 'hy4-flash', variant: 'high' },
   };
   await resolve(otherAgent);
-  expect(otherAgent.model).toEqual({ providerID: 'opencode-go', id: 'hy4-flash', variant: 'high' });
+  expect(otherAgent.model).toEqual({
+    providerID: 'opencode-go',
+    id: 'hy4-flash',
+    variant: 'high',
+  });
 
   const inheritedAgent = {
     agent: 'toString',
@@ -333,10 +337,19 @@ test('labels subagent descriptions and strips model overrides without touching o
 
   const inheritedAgent = {
     tool: 'subagent',
-    input: { agent: 'constructor', prompt: 'x', description: 'keep', model: 'drop-me' },
+    input: {
+      agent: 'constructor',
+      prompt: 'x',
+      description: 'keep',
+      model: 'drop-me',
+    },
   };
   await before(inheritedAgent);
-  expect(inheritedAgent.input).toEqual({ agent: 'constructor', prompt: 'x', description: 'keep' });
+  expect(inheritedAgent.input).toEqual({
+    agent: 'constructor',
+    prompt: 'x',
+    description: 'keep',
+  });
 });
 
 test('labels subagents without a description and does not double-prefix labels', async () => {
@@ -348,9 +361,7 @@ test('labels subagents without a description and does not double-prefix labels',
     input: { agent: 'researcher', prompt: 'gather sources' },
   };
   await before(missingDescription);
-  expect(missingDescription.input.description).toBe(
-    '[opencode-go/subq-savant-1.5#max]',
-  );
+  expect(missingDescription.input.description).toBe('[opencode-go/subq-savant-1.5#max]');
 
   const alreadyLabeled = {
     tool: 'subagent',
@@ -361,9 +372,7 @@ test('labels subagents without a description and does not double-prefix labels',
     },
   };
   await before(alreadyLabeled);
-  expect(alreadyLabeled.input.description).toBe(
-    '[opencode-go/deepseek-v4.1-flash#max] diff check',
-  );
+  expect(alreadyLabeled.input.description).toBe('[opencode-go/deepseek-v4.1-flash#max] diff check');
 });
 
 test('keeps registering remaining agents and policy hooks when one registration fails', async () => {
@@ -382,9 +391,7 @@ test('keeps registering remaining agents and policy hooks when one registration 
 });
 
 test('registers policy and tool hooks even if agent transform rejects', async () => {
-  const { editor, hooks, toolHooks } = await silenceErrors(() =>
-    runSetup({ failTransform: true }),
-  );
+  const { editor, hooks, toolHooks } = await silenceErrors(() => runSetup({ failTransform: true }));
 
   expect(editor.agents.size).toBe(0);
   expect([...hooks.keys()].sort()).toEqual([

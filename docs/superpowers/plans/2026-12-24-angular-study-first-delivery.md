@@ -49,7 +49,7 @@
 - Consumes: generated Angular CLI workspace.
 - Produces (`frontend/src/app/lesson-catalog.ts`):
   ```ts
-  import { Type } from "@angular/core";
+  import { Type } from '@angular/core';
 
   export interface LessonSummary {
     readonly id: string;
@@ -83,20 +83,16 @@ Create `home.spec.ts` with assertions: renders `h1` text `Learn Angular, one fea
 Create `app.routes.spec.ts` using `provideRouter(routes)` + `RouterTestingHarness`:
 
 ```ts
-it("renders home at the root route", async () => {
+it('renders home at the root route', async () => {
   const harness = await RouterTestingHarness.create();
-  await harness.navigateByUrl("/");
-  expect(harness.routeNativeElement?.textContent).toContain(
-    "Learn Angular, one feature at a time",
-  );
+  await harness.navigateByUrl('/');
+  expect(harness.routeNativeElement?.textContent).toContain('Learn Angular, one feature at a time');
 });
 
-it("redirects unknown URLs to home", async () => {
+it('redirects unknown URLs to home', async () => {
   const harness = await RouterTestingHarness.create();
-  await harness.navigateByUrl("/not-a-real-page");
-  expect(harness.routeNativeElement?.textContent).toContain(
-    "Learn Angular, one feature at a time",
-  );
+  await harness.navigateByUrl('/not-a-real-page');
+  expect(harness.routeNativeElement?.textContent).toContain('Learn Angular, one feature at a time');
 });
 ```
 
@@ -192,12 +188,12 @@ Do not push yet. Report exact verification outputs to the controller/reviewer.
   ```
 - Produces `AngularBasics` (selector `app-angular-basics`, file `angular-basics.ts`):
   ```ts
-  import { Component, signal } from "@angular/core";
+  import { Component, signal } from '@angular/core';
 
   @Component({
-    selector: "app-angular-basics",
-    templateUrl: "./angular-basics.html",
-    styleUrl: "./angular-basics.css",
+    selector: 'app-angular-basics',
+    templateUrl: './angular-basics.html',
+    styleUrl: './angular-basics.css',
   })
   export class AngularBasics {
     protected readonly count = signal(0);
@@ -218,14 +214,9 @@ Do not push yet. Report exact verification outputs to the controller/reviewer.
 Create `angular-basics.spec.ts` (match generated Vitest style):
 
 ```ts
-function button(
-  fixture: ComponentFixture<AngularBasics>,
-  label: string,
-): HTMLButtonElement {
+function button(fixture: ComponentFixture<AngularBasics>, label: string): HTMLButtonElement {
   const match = Array.from(
-    fixture.nativeElement.querySelectorAll(
-      "button",
-    ) as NodeListOf<HTMLButtonElement>,
+    fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
   ).find((candidate) => candidate.textContent?.trim() === label);
   if (!match) throw new Error(`Button not found: ${label}`);
   return match;
@@ -233,54 +224,44 @@ function button(
 
 // beforeEach: TestBed.configureTestingModule({ imports: [AngularBasics] }); fixture = TestBed.createComponent(AngularBasics); fixture.detectChanges();
 
-it("renders the heading and initial count", () => {
-  expect(fixture.nativeElement.querySelector("h1")?.textContent).toContain(
-    "Angular Basics",
+it('renders the heading and initial count', () => {
+  expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Angular Basics');
+  expect(fixture.nativeElement.querySelector('[data-testid="count"]')?.textContent?.trim()).toBe(
+    '0',
   );
-  expect(
-    fixture.nativeElement
-      .querySelector('[data-testid="count"]')
-      ?.textContent?.trim(),
-  ).toBe("0");
 });
 
-it("increments after clicking Add one twice", () => {
-  button(fixture, "Add one").click();
+it('increments after clicking Add one twice', () => {
+  button(fixture, 'Add one').click();
   fixture.detectChanges();
-  button(fixture, "Add one").click();
+  button(fixture, 'Add one').click();
   fixture.detectChanges();
-  expect(
-    fixture.nativeElement
-      .querySelector('[data-testid="count"]')
-      ?.textContent?.trim(),
-  ).toBe("2");
+  expect(fixture.nativeElement.querySelector('[data-testid="count"]')?.textContent?.trim()).toBe(
+    '2',
+  );
 });
 
-it("resets to zero after an increment", () => {
-  button(fixture, "Add one").click();
+it('resets to zero after an increment', () => {
+  button(fixture, 'Add one').click();
   fixture.detectChanges();
-  button(fixture, "Reset").click();
+  button(fixture, 'Reset').click();
   fixture.detectChanges();
-  expect(
-    fixture.nativeElement
-      .querySelector('[data-testid="count"]')
-      ?.textContent?.trim(),
-  ).toBe("0");
+  expect(fixture.nativeElement.querySelector('[data-testid="count"]')?.textContent?.trim()).toBe(
+    '0',
+  );
 });
 ```
 
 Extend `home.spec.ts`: lesson link `/lessons/01-angular-basics` exists, text contains `Angular Basics` and its summary, and total lesson links equal `LESSON_CATALOG.length` (now 1). Extend `app.spec.ts` (or route test) to assert nav has link `/lessons/01-angular-basics` labelled `Angular Basics`. Extend `app.routes.spec.ts`:
 
 ```ts
-it("renders Lesson 01 at /lessons/01-angular-basics", async () => {
+it('renders Lesson 01 at /lessons/01-angular-basics', async () => {
   const harness = await RouterTestingHarness.create();
-  await harness.navigateByUrl("/lessons/01-angular-basics");
-  expect(harness.routeNativeElement?.textContent).toContain("Angular Basics");
+  await harness.navigateByUrl('/lessons/01-angular-basics');
+  expect(harness.routeNativeElement?.textContent).toContain('Angular Basics');
   expect(
-    harness.routeNativeElement
-      ?.querySelector('[data-testid="count"]')
-      ?.textContent?.trim(),
-  ).toBe("0");
+    harness.routeNativeElement?.querySelector('[data-testid="count"]')?.textContent?.trim(),
+  ).toBe('0');
 });
 ```
 

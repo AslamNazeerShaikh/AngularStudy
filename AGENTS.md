@@ -44,32 +44,32 @@ Load applicable skills with OpenCode's native `skill` tool using the exact ID be
 
 **Matt upstream-hidden skills (24; load only on explicit request or from a named Matt flow):**
 
-| Skill ID | Use when |
-| --- | --- |
-| `ask-matt` | User asks which Matt skill or flow fits. |
-| `grill-me` | Relentless plan/design interview (delegates to `grilling`). |
-| `grill-with-docs` | Grilling that also builds `GLOSSARY.md` and ADRs. |
-| `setup-matt-pocock-skills` | One-time repo setup for issue tracker, labels, domain docs. |
-| `to-spec` | Turn conversation into a spec on the configured tracker. |
-| `to-tickets` | Break a plan/spec into tracer-bullet tickets with blocking edges. |
-| `implement` | Implement from a spec or ticket set. |
-| `implement-spec` | Implement a whole spec on one branch with concurrent implementers. |
-| `improve-codebase-architecture` | Scan for deepening opportunities, HTML report, grill chosen one. |
-| `triage` | Move issues/external PRs through triage roles and briefs. |
-| `wayfinder` | Plan work larger than one session as decision tickets. |
-| `retro` | Retrospective on a coding session with environment/tooling improvements. |
-| `handoff` | Compact conversation into a handoff document for another agent. |
-| `claude-handoff` | Hand off to a fresh background agent (in-progress). |
-| `teach` | Teach a skill/concept over multiple sessions in this workspace. |
-| `to-questionnaire` | Turn a decision into a questionnaire for someone else. |
-| `wait-what` | Re-pitch the last message in plain English when it didn't land. |
-| `ea` | Executive assistant that remembers context across tasks (in-progress). |
-| `loop-me` | Interview to spec workflows to build here (in-progress). |
-| `setup-ts-deep-modules` | Wire dependency-cruiser for deep TypeScript modules (in-progress). |
-| `software-factory` | Design a software factory's tasks/services (in-progress). |
-| `writing-beats` | Assemble raw material into writing beats (in-progress). |
-| `writing-fragments` | Mine raw writing fragments (in-progress). |
-| `writing-shape` | Shape raw material into an article (in-progress). |
+| Skill ID                        | Use when                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `ask-matt`                      | User asks which Matt skill or flow fits.                                 |
+| `grill-me`                      | Relentless plan/design interview (delegates to `grilling`).              |
+| `grill-with-docs`               | Grilling that also builds `GLOSSARY.md` and ADRs.                        |
+| `setup-matt-pocock-skills`      | One-time repo setup for issue tracker, labels, domain docs.              |
+| `to-spec`                       | Turn conversation into a spec on the configured tracker.                 |
+| `to-tickets`                    | Break a plan/spec into tracer-bullet tickets with blocking edges.        |
+| `implement`                     | Implement from a spec or ticket set.                                     |
+| `implement-spec`                | Implement a whole spec on one branch with concurrent implementers.       |
+| `improve-codebase-architecture` | Scan for deepening opportunities, HTML report, grill chosen one.         |
+| `triage`                        | Move issues/external PRs through triage roles and briefs.                |
+| `wayfinder`                     | Plan work larger than one session as decision tickets.                   |
+| `retro`                         | Retrospective on a coding session with environment/tooling improvements. |
+| `handoff`                       | Compact conversation into a handoff document for another agent.          |
+| `claude-handoff`                | Hand off to a fresh background agent (in-progress).                      |
+| `teach`                         | Teach a skill/concept over multiple sessions in this workspace.          |
+| `to-questionnaire`              | Turn a decision into a questionnaire for someone else.                   |
+| `wait-what`                     | Re-pitch the last message in plain English when it didn't land.          |
+| `ea`                            | Executive assistant that remembers context across tasks (in-progress).   |
+| `loop-me`                       | Interview to spec workflows to build here (in-progress).                 |
+| `setup-ts-deep-modules`         | Wire dependency-cruiser for deep TypeScript modules (in-progress).       |
+| `software-factory`              | Design a software factory's tasks/services (in-progress).                |
+| `writing-beats`                 | Assemble raw material into writing beats (in-progress).                  |
+| `writing-fragments`             | Mine raw writing fragments (in-progress).                                |
+| `writing-shape`                 | Shape raw material into an article (in-progress).                        |
 
 Matt notes: flows that read the issue tracker or domain docs (`code-review`, `to-spec`, `to-tickets`, `triage`, `wayfinder`, `implement`, `implement-spec`) expect `docs/agents/*` from `setup-matt-pocock-skills`; ask before running setup because it writes `docs/agents/*`, may create tracker labels or a git remote, and edits root `AGENTS.md`. `handoff`/`claude-handoff` default to OS temp dirs — redirect to workspace or get approval. Upstream caveat: `research` spawns a background child without restricting agent type, so tell the child not to spawn another subagent and stop duplicate research tasks (upstream issue #530). In-progress/unpromoted skills: `perfect-docs` (visible), `claude-handoff`, `ea`, `loop-me`, `setup-ts-deep-modules`, `software-factory`, `writing-beats`, `writing-fragments`, `writing-shape`.
 

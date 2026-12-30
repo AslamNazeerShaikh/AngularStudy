@@ -9,10 +9,26 @@ const MODELS = {
 };
 
 const BUILTIN_ROLES = {
-  build: { action: 'Build', model: MODELS.orchestrator, note: 'primary orchestration' },
-  plan: { action: 'Plan', model: MODELS.orchestrator, note: 'planning and architecture' },
-  explore: { action: 'Explore', model: MODELS.quick, note: 'read/search/swarm' },
-  general: { action: 'General', model: MODELS.orchestrator, note: 'primary orchestration' },
+  build: {
+    action: 'Build',
+    model: MODELS.orchestrator,
+    note: 'primary orchestration',
+  },
+  plan: {
+    action: 'Plan',
+    model: MODELS.orchestrator,
+    note: 'planning and architecture',
+  },
+  explore: {
+    action: 'Explore',
+    model: MODELS.quick,
+    note: 'read/search/swarm',
+  },
+  general: {
+    action: 'General',
+    model: MODELS.orchestrator,
+    note: 'primary orchestration',
+  },
   compaction: { action: 'Compaction', model: MODELS.quick, note: 'compaction' },
 };
 
@@ -35,8 +51,7 @@ const CUSTOM_AGENTS = {
   },
   chore: {
     action: 'Chores',
-    description:
-      'Repository chores: explore/read, run/stop servers, format code, git pull/push.',
+    description: 'Repository chores: explore/read, run/stop servers, format code, git pull/push.',
     mode: 'subagent',
     model: MODELS.quick,
     note: 'server/process, formatting, git, and other chores',
@@ -189,9 +204,7 @@ export default {
                 agent.mode = definition.mode;
                 agent.model = { ...definition.model };
                 agent.steps = definition.steps;
-                agent.permissions.push(
-                  ...definition.permissions.map((rule) => ({ ...rule })),
-                );
+                agent.permissions.push(...definition.permissions.map((rule) => ({ ...rule })));
                 if (definition.system) agent.system = definition.system;
               });
             } catch (err) {
@@ -200,7 +213,10 @@ export default {
           }
         });
       } catch (err) {
-        console.error('[model-roles] agent transform failed, continuing without agent models:', err);
+        console.error(
+          '[model-roles] agent transform failed, continuing without agent models:',
+          err,
+        );
       }
     }
 

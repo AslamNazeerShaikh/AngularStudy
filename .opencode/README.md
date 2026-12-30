@@ -62,12 +62,12 @@ AngularStudy/
 
 ## Pinned versions
 
-| Package | Release | Commit |
-| --- | --- | --- |
-| `obra/superpowers` | `v7.1.0` | `522986dabe61efd8bee711a6ffe30df679cf6195` |
-| `DietrichGebert/ponytail` | `v5.4.0` | `4b36f09c2754e7663f93afe1ee8b79b684e59356` |
-| `mattpocock/skills` | `main` (78 commits after tag `v1.3.2`) | `558baad362af1352fb24c7998d758ba15ed8d581` |
-| `backnotprop/pstack` | `main` (no release tags; mirror of `cursor/plugins/pstack`) | `dc8edf6e5e0dcff3bfd5ab6e4390916df0ad0c44` |
+| Package                   | Release                                                     | Commit                                     |
+| ------------------------- | ----------------------------------------------------------- | ------------------------------------------ |
+| `obra/superpowers`        | `v7.1.0`                                                    | `522986dabe61efd8bee711a6ffe30df679cf6195` |
+| `DietrichGebert/ponytail` | `v5.4.0`                                                    | `4b36f09c2754e7663f93afe1ee8b79b684e59356` |
+| `mattpocock/skills`       | `main` (78 commits after tag `v1.3.2`)                      | `558baad362af1352fb24c7998d758ba15ed8d581` |
+| `backnotprop/pstack`      | `main` (no release tags; mirror of `cursor/plugins/pstack`) | `dc8edf6e5e0dcff3bfd5ab6e4390916df0ad0c44` |
 
 Vendored files:
 
