@@ -84,9 +84,13 @@ function roleFor(id) {
   return typeof id === 'string' && Object.hasOwn(ALL_ROLES, id) ? ALL_ROLES[id] : undefined;
 }
 
+function modelLabel(model) {
+  const variant = model.variant ? `#${model.variant}` : '';
+  return `${PROVIDER}/${model.id}${variant}`;
+}
+
 function roleLabel(role) {
-  const variant = role.model.variant ? `#${role.model.variant}` : '';
-  return `${role.action} · ${PROVIDER}/${role.model.id}${variant}`;
+  return `${role.action} · ${modelLabel(role.model)}`;
 }
 
 const POLICY = [
@@ -135,7 +139,7 @@ function normalizeSubagentInput(event) {
   const agentId = event.tool === 'task' ? input.subagent_type : input.agent;
   const role = roleFor(agentId);
   if (role) {
-    const prefix = `[${roleLabel(role)}]`;
+    const prefix = `[${modelLabel(role.model)}]`;
     const description = typeof input.description === 'string' ? input.description.trim() : '';
     if (!description.startsWith(prefix)) {
       input.description = description ? `${prefix} ${description}` : prefix;

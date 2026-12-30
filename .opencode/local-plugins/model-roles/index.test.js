@@ -43,6 +43,7 @@ async function runSetup({
   failAgentIds = [],
   failTransform = false,
   failHooks = [],
+  failToolHooks = [],
 } = {}) {
   const editor = makeEditor(initialAgents, new Set(failAgentIds));
   const hooks = new Map();
@@ -61,7 +62,10 @@ async function runSetup({
       },
     },
     tool: {
-      hook: async (name, cb) => toolHooks.set(name, cb),
+      hook: async (name, cb) => {
+        if (failToolHooks.includes(name)) throw new Error(`tool hook ${name} failed`);
+        toolHooks.set(name, cb);
+      },
     },
   });
   return { editor, hooks, toolHooks };
@@ -160,7 +164,7 @@ test('registers custom research, chore, codegen, and review agents with allowed 
 });
 
 test('injects the allowed model policy into context, compaction, and generate prompts', async () => {
-  const { hooks } = await runSetup();
+  const { editor, hooks } = await runSetup();
   expect([...hooks.keys()].sort()).toEqual([
     'compaction',
     'context',
@@ -180,14 +184,20 @@ test('injects the allowed model policy into context, compaction, and generate pr
     expect(text).toContain('Use only the configured opencode-go roles above');
     expect(text).toContain('Do not use any other provider or unlisted model');
     expect(text).toContain('Fast or Pro');
-    for (const mapping of [
-      'judgment and prose -> plan',
-      'arena runners -> worker',
-      'swarm workers -> worker',
-      'arena cross-judge pool -> reviewer',
-      'interrogate reviewers -> reviewer',
+    for (const [mapping, target] of [
+      ['feature/refactoring/bug-fix/perf-issue/hillclimb -> worker', 'worker'],
+      ['swarm workers -> worker', 'worker'],
+      ['arena runners -> worker', 'worker'],
+      ['planning/architecture -> plan', 'plan'],
+      ['judgment and prose -> plan', 'plan'],
+      ['web research -> researcher', 'researcher'],
+      ['review/judge/interrogation -> reviewer', 'reviewer'],
+      ['arena cross-judge pool -> reviewer', 'reviewer'],
+      ['interrogate reviewers -> reviewer', 'reviewer'],
+      ['exploration/chores/shell/format/git -> chore', 'chore'],
     ]) {
       expect(text).toContain(mapping);
+      expect(editor.agents.get(target)).toBeDefined();
     }
   }
 });
@@ -298,7 +308,7 @@ test('labels subagent descriptions and strips model overrides without touching o
   expect(subagentCall.input).toEqual({
     agent: 'worker',
     prompt: 'implement this',
-    description: '[Codegen · opencode-go/muse-ember-1.1#max] implement auth',
+    description: '[opencode-go/muse-ember-1.1#max] implement auth',
   });
 
   const taskCall = {
@@ -314,7 +324,7 @@ test('labels subagent descriptions and strips model overrides without touching o
   expect(taskCall.input).toEqual({
     subagent_type: 'general',
     prompt: 'review',
-    description: '[General · opencode-go/deepseek-v4.1-flash#max] review code',
+    description: '[opencode-go/deepseek-v4.1-flash#max] review code',
   });
 
   const readCall = { tool: 'read', input: { filePath: 'x', model: 'keep-me' } };
@@ -339,7 +349,7 @@ test('labels subagents without a description and does not double-prefix labels',
   };
   await before(missingDescription);
   expect(missingDescription.input.description).toBe(
-    '[Research · opencode-go/subq-savant-1.5#max]',
+    '[opencode-go/subq-savant-1.5#max]',
   );
 
   const alreadyLabeled = {
@@ -347,12 +357,12 @@ test('labels subagents without a description and does not double-prefix labels',
     input: {
       agent: 'reviewer',
       prompt: 'review diff',
-      description: '[Review · opencode-go/deepseek-v4.1-flash#max] diff check',
+      description: '[opencode-go/deepseek-v4.1-flash#max] diff check',
     },
   };
   await before(alreadyLabeled);
   expect(alreadyLabeled.input.description).toBe(
-    '[Review · opencode-go/deepseek-v4.1-flash#max] diff check',
+    '[opencode-go/deepseek-v4.1-flash#max] diff check',
   );
 });
 
@@ -384,4 +394,19 @@ test('registers policy and tool hooks even if agent transform rejects', async ()
     'generate',
   ]);
   expect(toolHooks.has('execute.before')).toBe(true);
+});
+
+test('keeps agent and session hooks when tool hook registration fails', async () => {
+  const { editor, hooks, toolHooks } = await silenceErrors(() =>
+    runSetup({ failToolHooks: ['execute.before'] }),
+  );
+
+  expect(editor.agents.get('build').model).toEqual(model('deepseek-v4.1-flash', 'max'));
+  expect([...hooks.keys()].sort()).toEqual([
+    'compaction',
+    'context',
+    'experimental.model.resolve',
+    'generate',
+  ]);
+  expect(toolHooks.size).toBe(0);
 });
